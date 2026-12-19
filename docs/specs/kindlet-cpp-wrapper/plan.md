@@ -1,55 +1,36 @@
 # Plan: Wrapper Kindlet (J2ME) para App Nativo em C/C++
 
-- **Status:** `draft` (aguardando aprovação de [spec.md](spec.md) e [ADR 0001](../../adr/0001-kindlet-native-bridge.md))
+- **Status:** `approved` (2026-12-19 — [ADR 0001](../../adr/0001-kindlet-native-bridge.md) aceita)
 - **Spec:** [spec.md](spec.md)
 
-## Desenho proposto (alto nível)
+## Desenho proposto
 
 ```text
 k4/
-├── core/                  # C/C++ portátil (zero dependência de Kindle; código em inglês)
-│   ├── include/hal.hpp    # Interfaces: display, input, power, clock, storage, log
-│   └── src/               # Engine de layout/cache/dirty rects + cliente do painel
-├── platform/
-│   ├── host/              # HAL mock + simulador visual 600x800 grayscale (AC1, AC2)
-│   ├── k4/                # HAL Kindle 4 B023 (/dev/fb0, einkfb/EPDC, /dev/input/event*)
-│   └── k3/                # HAL Kindle 3 Keyboard (futuro imediato: 4bpp + QWERTY)
-├── wrapper-kindlet/       # Wrapper Java ME (CDC 1.1 / KDK 1.0 -> .azw2)
-│   ├── src/               # AbstractKindlet, ponte nativa, logs, saída limpa
-│   └── res/               # Manifest e metadados do Kindlet
-├── tests/
-│   ├── unit/              # Testes do core C/C++ (AC1)
-│   ├── visual/            # Capturas e diff visual no simulador container (AC2)
-│   └── e2e-k4/            # Testes autônomos via SSH + /dev/fb0 + input (AC4-AC8)
+├── wrapper-kindlet/       # Wrapper Java ME (CDC 1.1 / KDK 1.0 -> .azw2) + KUAL fallback
+│   ├── src/               # AbstractKindlet, subprocess launcher, stdio log redirect, watchdog
+│   ├── stubs/             # Interfaces Java 1.4 mínimas (excluídas do JAR final)
+│   ├── res/               # Manifest KDK 1.0 e metadados do Kindlet
+│   └── kual/              # Extensão KUAL (menu.json + launcher shell + restauração cvm)
 ├── scripts/
-│   ├── build/             # Builds Debug/Release no contexto Docker mc106475 (kindle5)
-│   ├── simulator/         # Sobe simulador visual em container + gera capturas PNG
-│   └── device/            # Deploy, coleta baseline, injeção de teclas, dump /dev/fb0
-└── outputs/               # (gitignored) logs, capturas e métricas com timestamp
+│   ├── build/Build-Kindlet.ps1   # Build JDK 8 (-source 1.4 -target 1.4) em mc106475 + assinatura
+│   └── device/Test-K4Device.ps1  # Runner E2E no kindl4g via SSH + /dev/fb0 + restore
+└── outputs/               # (gitignored) logs, capturas e relatórios
 ```
 
-## Ambiente de build e simulação
-1. **Host (C/C++):** CMake + compilador nativo para testes unitários rápidos (`AC1`).
-2. **Docker remoto (`mc106475`):** `docker --context mc106475` (via `ssh://mc106475-wg`, preservando `desktop-linux` como contexto padrão; nunca alterar containers existentes sem autorização).
-   - Build reproduzível de cross-compilation usando **`koxtoolchain` target `kindle5`** (K4) e futuramente target K3.
-   - Simulador visual em container com terminal personalizado imitando a estética e-ink **600×800 / 16 tons de cinza** (`AC2`).
-3. **Empacotamento Kindlet (`.azw2`):** target bytecode compatível com CDC 1.1 / KDK 1.0, assinatura via keystore apontado em `.env` (nunca commitado).
+## Ambiente de build e empacotamento
+1. **Docker remoto (`mc106475`):** container com **JDK 8** executando `javac -source 1.4 -target 1.4` (bytecode `v48.0`) contra `Kindlet-1.3.jar` e `basis.jar` (extraídos em `tmp/` ou stubs compilados em `wrapper-kindlet/stubs/` e omitidos no JAR final).
+2. **Assinatura `.azw2`:** `jarsigner` usando `K4_KEYSTORE_PATH` / `K4_KEYSTORE_PASS` de `.env` (ou keystore dev local gerada em `tmp/` para testes locais; nunca versionar keystores ou `.azw2`).
+3. **Fallback KUAL:** `wrapper-kindlet/kual/k4/` com `config.xml`, `menu.json` e `bin/launch.sh` co-empacotados.
 
-## Tarefas pequenas e incrementais (após aprovação)
-1. **Decidir ADR 0001** (subprocesso+IPC vs JNI) e validar mockups visuais em escala física (`1×1`, `2×1`, `2×2`, `2×4`).
-2. **Habilitar SSH no `kindl4g`** (`usbnet` com chave pública, conforme [testing-k4.md](../../testing-k4.md)).
-3. **Coletar baseline real via SSH** (`uname -a`, `glibc`, `/dev/input/event*`, `/dev/fb0`, `lipc-probe -l`, wake-up RTC) e atualizar [kindl4g-device.md](../../sot/kindl4g-device.md).
-4. **Core C/C++ + HAL + testes no host (TDD)** (`AC1`).
-5. **Simulador visual em container (`mc106475`)** com capturas 600×800 e revisão por visão (`AC2`).
-6. **Cross-compile `kindle5` + smoke test `qemu-arm`** (`AC3`).
-7. **HAL K4 + POC nativa via SSH** (renderiza tela + responde D-pad + captura `/dev/fb0`, medindo latência e ghosting) (`AC8`).
-8. **Wrapper Kindlet KDK 1.0 (`.azw2`)** com ciclo de vida, ponte aprovada no ADR 0001, fallback KUAL e saída segura (`AC5`, `AC6`).
-9. **Runner E2E autônomo** (`scripts/device/`): pré-checagem → deploy + SHA-256 → execução → injeção de teclas → captura `/dev/fb0` → logs/métricas em `outputs/` → restaura `framework` (`AC4`–`AC8`).
-10. **Verificar contra todos os ACs** e promover spec em `docs/specs/README.md` para `implemented`.
+## Tarefas incrementais
+1. Implementar `wrapper-kindlet/src/` (`K4Kindlet.java`) com `AbstractKindlet`, spawn de `/mnt/us/k4/bin/k4-kindler` via `Runtime.exec` com shell/redirect de `stdin`/`stdout`/`stderr` para `/mnt/us/k4/logs/`, watchdog e restauração (`killall -CONT cvm` + `echo 'send 139' > /proc/keypad`).
+2. Adicionar manifest KDK 1.0 (`wrapper-kindlet/res/META-INF/MANIFEST.MF`) e stubs Java 1.4 para compilação isolada quando os JARs proprietários não estiverem em `tmp/`.
+3. Criar extensão KUAL em `wrapper-kindlet/kual/` chamando o mesmo binário e fluxo seguro de saída.
+4. Criar `scripts/build/Build-Kindlet.ps1` validando bytecode `v48.0` e assinatura.
+5. Integrar verificação de deploy e ciclo de vida em `scripts/device/Test-K4Device.ps1` e validar no `kindl4g` real.
 
 ## Verificação prevista
-- Host: `ctest` (0/1/muitos, edge cases de cache/layout/input).
-- Container `mc106475`: capturas PNG 600×800 do simulador + revisão por visão.
-- Emulação: smoke test `qemu-arm`.
-- Hardware `kindl4g`: E2E via SSH, diff `/dev/fb0`, revisão visual, ausência de `crash.log`/zumbis, livros/KUAL/KOReader intactos.
-- Docs: checagem de links relativos e alinhamento `spec ↔ plan ↔ código`.
+- Host/Docker: inspeção `javap -v` confirmando major version `48` (Java 1.4) e ausência de classes stub no `.azw2`.
+- Hardware `kindl4g`: deploy `.azw2` + KUAL + binário via SSH, SHA-256, logs em `/mnt/us/k4/logs/`, `/dev/fb0` e restauração intacta do framework.
+- Docs: checagem de links relativos e ausência de segredos/seriais.

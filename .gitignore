@@ -15,6 +15,8 @@ tmp/*
 coverage/
 dist/
 build/
+!scripts/build/
+!scripts/build/**
 outputs/
 node_modules/
 vendor/
@@ -31,3 +33,7 @@ __pycache__/
 *.key
 *.keystore
 *.jks
+server/test.sqlite*
+server/*.bundle
+wrapper-kindlet/*.azw2
+wrapper-kindlet/build/

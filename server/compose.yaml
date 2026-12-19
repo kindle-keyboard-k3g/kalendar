@@ -1,0 +1,16 @@
+services:
+  server:
+    build: .
+    environment:
+      DATABASE_URL: file:/data/k4.sqlite
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?Configure PUBLIC_BASE_URL}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Configure BETTER_AUTH_SECRET}
+      ALLOW_INSECURE_DEMO: ${ALLOW_INSECURE_DEMO:-0}
+      LISTEN_HOST: 0.0.0.0
+      PORT: 3000
+    volumes:
+      - database:/data
+    ports:
+      - "127.0.0.1:3000:3000"
+volumes:
+  database:

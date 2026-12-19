@@ -1,0 +1,323 @@
+// k4 persistence schema
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model MutationReceipt {
+  deviceId    String
+  userId      String
+  requestId   String
+  fingerprint String
+  response    String
+  createdAt   DateTime @default(now())
+
+  @@id([deviceId, userId, requestId])
+}
+
+model DeviceHour {
+  deviceId String
+  hour     Int
+  samples  Int    @default(0)
+  wakes    Int    @default(0)
+
+  @@id([deviceId, hour])
+}
+
+model Family {
+  id        String           @id @default(uuid())
+  name      String
+  devices   Device[]
+  members   Member[]
+  providers ProviderConfig[]
+}
+
+model ProviderConfig {
+  familyId   String
+  kind       String
+  enabled    Boolean @default(false)
+  configJson String  @default("{}")
+  updatedAt  Int     @default(0)
+  family     Family  @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@id([familyId, kind])
+}
+
+model Member {
+  familyId String
+  userId   String
+  role     String
+  family   Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@id([familyId, userId])
+}
+
+model Device {
+  id              String          @id @default(uuid())
+  name            String
+  familyId        String
+  family          Family          @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  credentialHash  String          @unique
+  revoked         Boolean         @default(false)
+  revision        Int             @default(0)
+  appliedRevision Int             @default(0)
+  bundle          Bytes?
+  currentPage     String          @default("home")
+  photoSeconds    Int             @default(300)
+  widgetSeconds   Int             @default(60)
+  baseSeconds     Int             @default(900)
+  maximumSeconds  Int             @default(3600)
+  signal          String          @default("normal")
+  battery         Int             @default(100)
+  wakeCount       Int             @default(0)
+  lastSeen        DateTime?
+  widgets         ContentWidget[]
+  events          DeviceEvent[]
+  photos          Photo[]
+}
+
+model ContentWidget {
+  id         Int     @id @default(autoincrement())
+  deviceId   String
+  device     Device  @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  page       String  @default("home")
+  type       String
+  title      String
+  lines      String
+  priority   Boolean @default(false)
+  validFrom  Int     @default(0)
+  validUntil Int     @default(0)
+  anchor     String  @default("auto")
+
+  @@index([deviceId, page])
+}
+
+model Photo {
+  id        String @id @default(uuid())
+  deviceId  String
+  device    Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  pixels    Bytes
+  anchor    String @default("top-left")
+  createdAt Int    @default(0)
+}
+
+model DeviceEvent {
+  deviceId   String
+  eventId    String
+  kind       String
+  revision   Int
+  occurredAt Int
+  widgetId   Int?
+  battery    Int?
+  wakeCount  Int?
+  device     Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@id([deviceId, eventId])
+}
+
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean
+  image         String?
+  createdAt     DateTime
+  updatedAt     DateTime
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime
+  updatedAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime
+  updatedAt             DateTime
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime
+  updatedAt  DateTime
+
+  @@index([identifier])
+}
+
+model Jwks {
+  id         String    @id
+  publicKey  String
+  privateKey String
+  createdAt  DateTime
+  expiresAt  DateTime?
+  alg        String?
+  crv        String?
+}
+
+model OauthClient {
+  id                               String    @id
+  clientId                         String    @unique
+  clientSecret                     String?
+  clientDiscoveryId                String?
+  disabled                         Boolean?
+  skipConsent                      Boolean?
+  enableEndSession                 Boolean?
+  subjectType                      String?
+  scopes                           String?
+  clientCredentialsScopes          String?
+  userId                           String?
+  createdAt                        DateTime?
+  updatedAt                        DateTime?
+  name                             String?
+  uri                              String?
+  icon                             String?
+  contacts                         String?
+  tos                              String?
+  policy                           String?
+  softwareId                       String?
+  softwareVersion                  String?
+  softwareStatement                String?
+  redirectUris                     String
+  postLogoutRedirectUris           String?
+  backchannelLogoutUri             String?
+  backchannelLogoutSessionRequired Boolean?
+  tokenEndpointAuthMethod          String?
+  applicationType                  String?
+  jwks                             String?
+  jwksUri                          String?
+  grantTypes                       String?
+  responseTypes                    String?
+  requirePKCE                      Boolean?
+  dpopBoundAccessTokens            Boolean?
+  referenceId                      String?
+  metadata                         String?
+
+  @@index([userId])
+}
+
+model OauthResource {
+  id                            String    @id
+  identifier                    String    @unique
+  name                          String
+  accessTokenTtl                Int?
+  refreshTokenTtl               Int?
+  signingAlgorithm              String?
+  signingKeyId                  String?
+  allowedScopes                 String?
+  customClaims                  String?
+  dpopBoundAccessTokensRequired Boolean?
+  disabled                      Boolean?
+  createdAt                     DateTime?
+  updatedAt                     DateTime?
+  policyVersion                 Int?
+  metadata                      String?
+}
+
+model OauthClientResource {
+  id         String    @id
+  clientId   String
+  resourceId String
+  metadata   String?
+  createdAt  DateTime?
+
+  @@unique([clientId, resourceId])
+  @@index([clientId])
+  @@index([resourceId])
+}
+
+model OauthRefreshToken {
+  id                      String    @id
+  token                   String    @unique
+  clientId                String
+  sessionId               String?
+  userId                  String
+  referenceId             String?
+  authorizationCodeId     String?
+  resources               String?
+  requestedUserInfoClaims String?
+  expiresAt               DateTime
+  createdAt               DateTime
+  revoked                 DateTime?
+  rotatedAt               DateTime?
+  rotationReplayResponse  String?
+  rotationReplayExpiresAt DateTime?
+  authTime                DateTime?
+  confirmation            String?
+  scopes                  String
+
+  @@index([clientId])
+  @@index([sessionId])
+  @@index([userId])
+  @@index([authorizationCodeId])
+}
+
+model OauthAccessToken {
+  id                      String    @id
+  token                   String    @unique
+  clientId                String
+  sessionId               String?
+  userId                  String?
+  referenceId             String?
+  authorizationCodeId     String?
+  resources               String?
+  requestedUserInfoClaims String?
+  refreshId               String?
+  expiresAt               DateTime
+  createdAt               DateTime
+  revoked                 DateTime?
+  confirmation            String?
+  scopes                  String
+
+  @@index([clientId])
+  @@index([sessionId])
+  @@index([userId])
+  @@index([authorizationCodeId])
+  @@index([refreshId])
+}
+
+model OauthConsent {
+  id                      String   @id
+  clientId                String
+  userId                  String?
+  referenceId             String?
+  resources               String?
+  requestedUserInfoClaims String?
+  scopes                  String
+  createdAt               DateTime
+  updatedAt               DateTime
+
+  @@index([clientId])
+  @@index([userId])
+}
+
+model OauthClientAssertion {
+  id        String   @id
+  expiresAt DateTime
+}

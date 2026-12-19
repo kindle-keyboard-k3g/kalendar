@@ -1,0 +1,180 @@
+<!--
+ @file PortaRetrato
+ @purpose Compare information priority, key feedback and legibility on a shared e-ink display.
+ @author Codex
+ @date 2026-12-19
+ @version 0.2.0
+-->
+<div id="kindle-family-proof">
+<style>
+#kindle-family-proof{container-type:inline-size;font-family:"Segoe UI",system-ui,sans-serif}
+#kindle-family-proof [hidden]{display:none!important}
+#kindle-family-proof .layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(236px,0.88fr);gap:18px;align-items:center}
+#kindle-family-proof .stage{padding:10px;display:grid;place-items:center}
+#kindle-family-proof .screen{position:relative;background:white;isolation:isolate;width:100%;max-width:600px;aspect-ratio:3/4;overflow:hidden;container-type:inline-size;color:black;font-family:"Segoe UI",Arial,sans-serif;box-shadow:0 0 0 1px #7777}
+#kindle-family-proof .sheet{position:absolute;inset:0;overflow:hidden;filter:grayscale(1) url(#kindle-levels)}
+#kindle-family-proof .photo{display:block;width:100%;height:100%;object-fit:cover}
+#kindle-family-proof .glass{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(150deg,#ffffffb0,#f4f4f473 46%,#ffffffa6);backdrop-filter:blur(1.9cqw);border-radius:calc(var(--unit)*.24);box-shadow:inset 0 0 0 .32cqw #fffd,inset .26cqw .52cqw 1.35cqw #ffffffe0,inset -.25cqw -.42cqw .76cqw #ffffffbc,0 .52cqw .92cqw #0003;color:#080808;letter-spacing:-.018em;line-height:1.04;overflow:hidden}
+#kindle-family-proof .glass::before{position:absolute;inset:0;background:linear-gradient(116deg,#fff5,transparent 21%,transparent 74%,#fff4);content:"";pointer-events:none}
+#kindle-family-proof .glass>div{position:relative}
+#kindle-family-proof .glass.focused::after{content:"";position:absolute;inset:.55cqw;border:.66cqw solid #191919;border-radius:calc(var(--unit)*.22);pointer-events:none}
+#kindle-family-proof .glass.zoomed{transform:scale(1.04)}
+#kindle-family-proof .glass.focused{background-color:#ffffff40}
+#kindle-family-proof .glass.long{background-color:#ffffff65}
+#kindle-family-proof .agenda{padding:0 calc(var(--unit)*.15);--icon:calc(var(--unit)*.24)}
+#kindle-family-proof .agenda .caption{font-size:calc(var(--unit)*.156);letter-spacing:.065em}
+#kindle-family-proof .agenda strong{display:block;font-size:calc(var(--unit)*.47);font-weight:740;letter-spacing:-.055em;margin-top:.1em;font-variant-numeric:tabular-nums}
+#kindle-family-proof .agenda .topic{font-size:calc(var(--unit)*.34);letter-spacing:-.04em;font-weight:700}
+#kindle-family-proof .agenda .leave{border-top:.28cqw solid #555;padding-top:.44em;margin-top:.55em;font-size:calc(var(--unit)*.232);font-weight:650;letter-spacing:-.04em}
+#kindle-family-proof .week .outing{font-weight:700;font-size:calc(var(--unit)*.257);line-height:1.15}
+#kindle-family-proof .week .caption{font-size:calc(var(--unit)*.178);margin-bottom:.22em}
+#kindle-family-proof .glass svg{width:var(--icon);height:var(--icon);display:block;flex:none;stroke:currentColor;stroke-width:2.15;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#kindle-family-proof .temperature{display:grid;justify-items:center;font-weight:750;font-size:calc(var(--unit)*.37);line-height:1.05;gap:calc(var(--unit)*.045);--icon:calc(var(--unit)*.35)}
+#kindle-family-proof .appointment{display:flex;align-items:center;padding:0 calc(var(--unit)*.119);gap:calc(var(--unit)*.085);--icon:calc(var(--unit)*.37)}
+#kindle-family-proof .appointment strong{font-size:calc(var(--unit)*.39);font-weight:740;letter-spacing:-.05em;line-height:1.02;font-variant-numeric:tabular-nums}
+#kindle-family-proof .appointment .subject{font-size:calc(var(--unit)*.309);font-weight:650;letter-spacing:-.035em;line-height:1.12}
+#kindle-family-proof .birthday,#kindle-family-proof .weekend{padding:0 calc(var(--unit)*.14);--icon:calc(var(--unit)*.38)}
+#kindle-family-proof .caption{font-size:calc(var(--unit)*.19);text-transform:uppercase;letter-spacing:.055em;font-weight:700;display:flex;align-items:center;gap:calc(var(--unit)*.09)}
+#kindle-family-proof .birthday .greeting{font-size:calc(var(--unit)*.295);font-weight:720;letter-spacing:-.045em;line-height:1.11;margin-top:calc(var(--unit)*.13)}
+#kindle-family-proof .birthday .name{font-size:calc(var(--unit)*.425);letter-spacing:-.05em;font-weight:740;margin-top:.05em}
+#kindle-family-proof .weekend .summary{font-size:calc(var(--unit)*.29);font-weight:750;letter-spacing:-.04em}
+#kindle-family-proof .outing{border-top:.24cqw solid #555;margin-top:calc(var(--unit)*.16);padding-top:calc(var(--unit)*.133)}
+#kindle-family-proof .outing strong{display:block;font-weight:740;font-size:calc(var(--unit)*.365);letter-spacing:-.045em;margin:.08em 0}
+#kindle-family-proof .outing .detail{font-size:calc(var(--unit)*.25);line-height:1.1;font-weight:640}
+#kindle-family-proof .paint{position:absolute;box-sizing:border-box;border:2px dashed #c44200;background:#e16a170f;pointer-events:none}
+#kindle-family-proof .stage-label{margin-top:8px;font-variant-numeric:tabular-nums;text-align:center;font-size:12px}
+#kindle-family-proof .details{display:grid;gap:9px;min-width:0}
+#kindle-family-proof .controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#kindle-family-proof .choice{display:flex;flex-direction:column;gap:6px;min-width:0}
+#kindle-family-proof .measure{font-variant-numeric:tabular-nums}
+#kindle-family-proof .paired{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#kindle-family-proof .photo-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#kindle-family-proof .navigation{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#kindle-family-proof .keyboard{display:grid;gap:5px}
+#kindle-family-proof .details select{max-width:100%}
+@container(max-width:595px){#kindle-family-proof .layout{grid-template-columns:1fr;gap:12px}#kindle-family-proof .stage{width:100%;box-sizing:border-box}#kindle-family-proof .screen{max-width:330px}#kindle-family-proof .details{gap:9px}}
+</style>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+ <filter id="kindle-levels" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feComponentTransfer>
+  <feFuncR type="discrete" tableValues="0 .06667 .13333 .2 .26667 .33333 .4 .46667 .53333 .6 .66667 .73333 .8 .86667 .93333 1"/>
+  <feFuncG type="discrete" tableValues="0 .06667 .13333 .2 .26667 .33333 .4 .46667 .53333 .6 .66667 .73333 .8 .86667 .93333 1"/>
+  <feFuncB type="discrete" tableValues="0 .06667 .13333 .2 .26667 .33333 .4 .46667 .53333 .6 .66667 .73333 .8 .86667 .93333 1"/>
+ </feComponentTransfer></filter>
+</defs></svg>
+<div class="layout">
+ <div class="stage viz-dotted-background">
+  <div class="screen" aria-label="Simulação de uma tela de tinta eletrônica de seis polegadas">
+   <div class="sheet">
+    <img class="photo" alt="Pai e filha em uma colina" src="PHOTO_FAMILY">
+    <img class="photo" hidden alt="Cachorro em um barco no lago" src="PHOTO_LAKE">
+    <div class="glass" style="--unit:32cqw;left:2.6667%;top:2.5%;width:62.6667%;height:23%">
+     <div class="temperature" hidden><svg viewBox="0 0 40 36" aria-hidden="true"><circle cx="26" cy="12" r="7"/><path d="M26 1V3M35 4L33 6M37 12H39M16 3L18 5M35 20L37 22"/><path d="M8 31a6 6 0 1 1 1-12a9 9 0 0 1 17-1a7 7 0 1 1 1 13Z" fill="#f3f3f3"/></svg>24°</div>
+     <div class="appointment"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="11.6"/><path d="M5 5L2 8M27 5L30 8M7 27L5 30M25 27L27 30M16 17L10.5 15.5M16 17V25"/></svg><div><strong>09:30</strong><div class="subject">Dentista</div></div></div>
+     <div class="birthday" hidden><div class="caption"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 28H30M5 28V15A3 3 0 0 1 8 12H24A3 3 0 0 1 27 15V28M16 12V8M5 18Q8 22 12 18Q16 22 20 18Q24 22 27 18M16 2Q11 8 16 8Q21 8 16 2Z"/></svg>Hoje</div><div class="greeting">Aniversário</div><div class="name">da Bia</div></div>
+     <div class="weekend" hidden><div class="summary">Fim de<br>semana</div><div class="outing"><div class="caption">Sábado</div><strong>12:00</strong><div class="detail">Almoço em<br>família</div></div><div class="outing"><div class="caption">Domingo</div><strong>09:00</strong><div class="detail">Parque</div></div></div>
+     <div class="agenda" hidden><div class="caption"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="23" rx="5"/><path d="M9 3V9M23 3V9M3 13H29M10 20L14 24L22 17"/></svg>Hoje</div><strong>09:30</strong><div class="topic">Dentista</div><div class="leave">Sair às 09:00</div></div>
+     <div class="weekend week" hidden><div class="summary">Esta<br>semana</div><div class="outing"><div class="caption">Seg · 09:30</div>Dentista</div><div class="outing"><div class="caption">Qua · 18:00</div>Natação</div><div class="outing"><div class="caption">Sex · 19:30</div>Jantar<br>com a Bia</div></div>
+    </div>
+   </div>
+   <div class="paint" hidden></div>
+  </div>
+  <div class="stage-label text-muted">600 × 800 px · 16 tons simulados</div>
+ </div>
+ <div class="details">
+  <div><h3>Painel da família</h3><div class="text-small text-muted">Fotos e eventos ilustrativos</div></div>
+  <label class="choice form-label">Conteúdo<select class="form-select" id="family-widget"><option value="2" selected>2×1 · Compromisso</option><option value="5">2×2 · Hora de sair</option><option value="1">1×1 · Tempo</option><option value="3">2×2 · Aniversário</option><option value="6">2×4 · Semana</option><option value="4">2×4 · Fim de semana</option><option value="0">Pausa · Só a foto</option></select></label>
+  <div class="keyboard">
+   <div class="navigation" role="group" aria-label="Controles do Kindle"><button class="btn" type="button" id="family-back" aria-label="Assunto anterior">←</button><button class="btn btn-primary" type="button" id="family-center">Focar</button><button class="btn" type="button" id="family-next" aria-label="Próximo assunto">→</button></div>
+   <div class="text-small text-muted">← → navegar · Enter confirmar · Esc voltar</div>
+  </div>
+  <label class="choice form-label">Efeito ao focar<select class="form-select" id="family-motion"><option value="zoom">Zoom leve · 4%</option><option value="outline">Contorno</option><option value="direct">Troca direta</option></select></label>
+  <div class="controls" role="group" aria-label="Densidade da grade"><span>Grade</span><button class="btn" type="button" data-columns="6" aria-pressed="false">6 × 8</button><button class="btn" type="button" data-columns="4" aria-pressed="false">4 × 5</button><button class="btn" type="button" data-columns="3" aria-pressed="true">3 × 4</button></div>
+  <div class="measure" aria-live="polite"><div class="physical">280 × 136 px</div><div class="width text-small text-muted">42,7 mm de largura</div></div>
+  <label class="form-check"><input class="form-check-input" type="checkbox" id="family-region"><span class="form-check-label">Destacar área de atualização</span></label>
+  <label class="form-check"><input class="form-check-input" type="checkbox" id="family-priority" checked><span class="form-check-label">Compromisso próximo</span></label>
+  <div class="photo-actions"><button class="btn" type="button" id="family-show">Reproduzir</button><button class="btn" type="button" id="family-photo">Trocar foto</button></div>
+  <div class="paired">
+   <label class="choice form-label">Informação<select class="form-select" id="bubble-time"><option value="1">1 min</option><option value="3" selected>3 min</option><option value="5">5 min</option><option value="10">10 min</option></select></label>
+   <label class="choice form-label">Foto<select class="form-select" id="photo-time"><option value="10">10 min</option><option value="15" selected>15 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label>
+  </div>
+  <div class="text-small text-muted">Prévia acelerada · 1 segundo equivale a 1 minuto</div>
+ </div>
+</div>
+</div>
+<script>
+(() => {
+ const root = document.getElementById('kindle-family-proof');
+ const find = selector => root.querySelector(selector);
+ const photos = root.querySelectorAll('.photo');
+ const glass = find('.glass');
+ const region = find('.paint');
+ const widgets = Array.from(glass.children);
+ const controls = root.querySelectorAll('[data-columns]');
+ const selected = find('#family-widget');
+ const photoTime = find('#photo-time');
+ const bubbleTime = find('#bubble-time');
+ const check = find('#family-region');
+ const show = find('#family-show');
+ const grid = {6:[96,16,20],4:[144,16,44],3:[192,16,20]};
+ const size = [[0,0],[1,1],[2,1],[2,2],[2,4]];
+ let columns = 4, photo = 0, timer = null, elapsed = 0;
+ const position = (element,left,top,width,height) => {
+  Object.assign(element.style,{left:left/6+'%',top:top/8+'%',width:width/6+'%',height:height/8+'%'});
+ };
+ function draw(){
+  const choice = Number(selected.value);
+  const protectPhoto = columns===3 && choice>=3;
+  const [pitch,left,top] = grid[protectPhoto?4:columns];
+  const [wide,tall] = size[choice];
+  const width = pitch*wide-8, height = pitch*tall-8;
+  controls.forEach(control => control.setAttribute('aria-pressed',String(Number(control.dataset.columns)===columns)));
+  photos.forEach((image,index)=>image.hidden=index!==photo);
+  widgets.forEach((widget,index)=>widget.hidden=index+1!==choice);
+  glass.hidden = choice===0;
+  region.hidden = !check.checked || choice===0;
+  glass.style.setProperty('--unit',pitch/6+'cqw');
+  position(glass,left,top,width,height);
+  position(region,left-8,top-8,width+16,height+16);
+  find('.physical').textContent=choice?width+' × '+height+' px':'Foto sem sobreposição';
+  const millimeters = (width*.1524).toLocaleString('pt-BR',{maximumFractionDigits:1,minimumFractionDigits:1});
+  const capped=protectPhoto?' · Ajustado para preservar o rosto':'';
+  find('.width').textContent=choice?millimeters+' mm de largura · '+Math.round(width/6)+'% da tela'+capped:'Imagem de borda a borda';
+ }
+ function remember(){
+  draw();
+  if(!window.openai?.setWidgetState) return;
+  window.openai.setWidgetState({modelContent:{columns,widget:selected.value,photoTime:photoTime.value,bubbleTime:bubbleTime.value},privateContent:{photo,region:check.checked}}).catch(error=>console.warn('Estado indisponível',error));
+ }
+ function restore(state){
+  const model=state?.modelContent;
+  if(model && [3,4,6].includes(model.columns)) columns=model.columns;
+  for(const [select,value] of [[selected,model?.widget],[photoTime,model?.photoTime],[bubbleTime,model?.bubbleTime]]){
+   if(Array.from(select.options).some(option=>option.value===value)) select.value=value;
+  }
+  photo=state?.privateContent?.photo===1?1:0;
+  check.checked=state?.privateContent?.region===true;
+  draw();
+ }
+ function step(){
+  elapsed++;
+  if(elapsed%Number(photoTime.value)===0) photo=1-photo;
+  if(elapsed%Number(bubbleTime.value)===0) selected.selectedIndex=(selected.selectedIndex+1)%size.length;
+  draw();
+ }
+ function stop(){
+  window.clearInterval(timer);
+  timer=null;
+  show.textContent='Reproduzir';
+ }
+ controls.forEach(control=>control.addEventListener('click',()=>{columns=Number(control.dataset.columns);remember()}));
+ selected.addEventListener('change',()=>{stop();remember()});
+ check.addEventListener('change',remember);
+ find('#family-photo').addEventListener('click',()=>{photo=1-photo;remember()});
+ photoTime.addEventListener('change',remember);
+ bubbleTime.addEventListener('change',remember);
+ show.addEventListener('click',()=>{if(timer!==null){stop();return}elapsed=0;timer=window.setInterval(step,1000);show.textContent='Pausar'});
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('openai:set_globals',event=>{if(event.detail?.globals?.widgetState)restore(event.detail.globals.widgetState)});
+ restore(window.openai?.widgetState);
+})();
+</script>

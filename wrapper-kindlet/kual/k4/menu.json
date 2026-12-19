@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "name": "k4 Painel Familiar",
+      "priority": 0,
+      "items": [
+        {
+          "name": "Iniciar k4",
+          "priority": 1,
+          "action": "/mnt/us/extensions/k4/run-k4.sh",
+          "params": "--kual",
+          "exitmenu": false,
+          "status": false
+        },
+        {
+          "name": "Iniciar k4 (Sem Framework)",
+          "priority": 2,
+          "action": "/mnt/us/extensions/k4/run-k4.sh",
+          "params": "--framework-stop",
+          "exitmenu": false,
+          "status": false
+        }
+      ]
+    }
+  ]
+}

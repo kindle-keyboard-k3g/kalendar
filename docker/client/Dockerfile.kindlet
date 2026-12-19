@@ -1,0 +1,18 @@
+# @file Dockerfile.kindlet
+# @purpose Compile Java ME CDC 1.1 / KDK 1.0 Kindlet (.azw2) with JDK 8 (-source 1.4 -target 1.4).
+# @author k4 contributors
+# @date 2026-12-19
+# @version 1.0.0
+FROM eclipse-temurin:8-jdk
+WORKDIR /build
+COPY wrapper-kindlet/stubs /build/stubs
+COPY wrapper-kindlet/src /build/src
+COPY wrapper-kindlet/res /build/res
+RUN mkdir -p /build/stubs-classes /build/classes /out \
+    && find /build/stubs -name '*.java' > /tmp/stubs.list \
+    && javac -source 1.4 -target 1.4 -d /build/stubs-classes @/tmp/stubs.list \
+    && find /build/src -name '*.java' > /tmp/src.list \
+    && javac -source 1.4 -target 1.4 -classpath /build/stubs-classes -d /build/classes @/tmp/src.list \
+    && javap -v -cp /build/classes org.k4.kindlet.K4Kindlet | grep 'major version: 48' \
+    && jar cfm /out/k4-unsigned.jar /build/res/MANIFEST.MF -C /build/classes .
+ENTRYPOINT ["/bin/sh"]

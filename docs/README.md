@@ -6,18 +6,24 @@ Ponto central de navegação de `docs/`. Todo documento do repositório deve ser
 - [product-overview.md](product-overview.md) — visão geral do painel smart de geladeira, stack do backend/PWA/MCP, energia, SmartThings, UI/UX e mockups.
 
 ## Source of Truth (`docs/sot/`)
-- [sot/kindl4g-device.md](sot/kindl4g-device.md) — fatos verificados do Kindle 4 Black (`B023`, FW `4.1.4`), pacotes instalados, ABI/hardware e pendências.
+- [sot/kindl4g-device.md](sot/kindl4g-device.md) — fatos verificados do Kindle 4 Black (`B023`, FW `4.1.4`), paths reais de sysfs/LIPC/KDK, pacotes instalados, ABI/hardware e observações.
 
 ## Specs — Spec-Driven Development (`docs/specs/`)
 - [specs/README.md](specs/README.md) — índice de specs e status (`draft`/`approved`/`implemented`/`superseded`).
-  - [specs/kindlet-cpp-wrapper/spec.md](specs/kindlet-cpp-wrapper/spec.md) — spec do wrapper Kindlet (J2ME / KDK 1.0) para o cliente nativo C/C++ (`draft`).
-  - [specs/kindlet-cpp-wrapper/plan.md](specs/kindlet-cpp-wrapper/plan.md) — plano técnico e tarefas incrementais (`draft`).
+  - [specs/device-sync/spec.md](specs/device-sync/spec.md) · [plan.md](specs/device-sync/plan.md) — contrato binário `K4P1` e eventos idempotentes (`approved`).
+  - [specs/server/spec.md](specs/server/spec.md) · [plan.md](specs/server/plan.md) — servidor TypeScript, Prisma SQLite WAL, MCP, renderização Liquid Glass, APIs `/v1/admin/*` e provedores (`approved`).
+  - [specs/dashboard-pwa/spec.md](specs/dashboard-pwa/spec.md) · [plan.md](specs/dashboard-pwa/plan.md) — Dashboard PWA *Operate*, `/login`, `/consent` e editor visual `600×800` (`approved`).
+  - [specs/kindle-client/spec.md](specs/kindle-client/spec.md) · [plan.md](specs/kindle-client/plan.md) · [usage.md](specs/kindle-client/usage.md) — cliente nativo C++ e HAL K4B/K3 (`approved`).
+  - [specs/kindlet-cpp-wrapper/spec.md](specs/kindlet-cpp-wrapper/spec.md) · [plan.md](specs/kindlet-cpp-wrapper/plan.md) — wrapper Kindlet (J2ME / KDK 1.0) e fallback KUAL (`approved`).
 
 ## ADRs (`docs/adr/`)
-- [adr/0001-kindlet-native-bridge.md](adr/0001-kindlet-native-bridge.md) — decisão pendente: subprocesso (`Runtime.exec` + IPC) vs JNI (`System.loadLibrary`) vs KUAL (`proposed`).
+- [adr/0001-kindlet-native-bridge.md](adr/0001-kindlet-native-bridge.md) — decisão aceita: subprocesso nativo (`Runtime.exec` + redirecionamento de stdio para logs) + fallback co-empacotado via KUAL (`accepted`).
 
 ## Guias operacionais
 - [testing-k4.md](testing-k4.md) — pirâmide de testes (host, simulador em container `mc106475`, `qemu-arm`, SSH/`usbnet` no `kindl4g`), injeção de teclas, dump `/dev/fb0` e recuperação.
+
+## Estudos visuais e conceitos de UI (`docs/estudos/`)
+- [estudos/README.md](estudos/README.md) — índice dos estudos HTML, `plan-kindle/`, provas visuais e **imagens conceito oficiais em [`estudos/originais/`](estudos/originais/)** (norte visual para widgets `1×1`, `2×1`, `2×2`, `2×4`, vidro fosco e porta-retratos).
 
 ## Relacionados
 - [README.md](../README.md)

@@ -1,0 +1,152 @@
+/**
+ * @file content.ts
+ * @purpose Define and render declarative widgets with photo-safe anchor placement.
+ * @author k4 contributors
+ * @date 2026-12-19
+ * @version 0.2.0
+ */
+import { z } from "zod";
+import { renderCard } from "./render.ts";
+import { encodeBundle, SCREEN_HEIGHT, SCREEN_WIDTH } from "./bundle.ts";
+import { DETAIL_MAX_HEIGHT, DETAIL_MAX_WIDTH } from "./design.ts";
+import { calculateSync, signalSchema } from "./policy.ts";
+import type { ContentWidget, Device, Photo } from "./generated/client.ts";
+
+const epoch = z.number().int().min(0).max(2147483647);
+export const cardAnchor = z.enum(["auto", "top-left", "top-right", "bottom-left", "bottom-right"]);
+export type CardAnchor = z.infer<typeof cardAnchor>;
+
+export const contentType = z.enum(["agenda", "birthday", "weather", "week", "weekend", "notice", "list", "agent"]);
+export const contentInput = z.object({
+  page: z.string().min(1).max(48).default("home"),
+  type: contentType,
+  title: z.string().min(1).max(50),
+  lines: z.array(z.string().min(1).max(100)).max(12),
+  priority: z.boolean().default(false),
+  validFrom: epoch.default(0),
+  validUntil: epoch.default(0),
+  anchor: cardAnchor.optional()
+}).refine(item => !item.validUntil || item.validUntil > item.validFrom);
+export type ContentInput = z.infer<typeof contentInput>;
+
+const cardSizes = {
+  agenda: { width: 280, height: 136 },
+  birthday: { width: 236, height: 212 },
+  weather: { width: 136, height: 136 },
+  week: { width: 208, height: 384 },
+  weekend: { width: 208, height: 384 },
+  notice: { width: 552, height: 164 },
+  list: { width: 248, height: 208 },
+  agent: { width: 248, height: 208 }
+} as const;
+
+type WidgetWithAnchor = ContentWidget & { anchor?: string | null };
+type PhotoWithAnchor = Photo & { anchor?: string | null };
+type DeviceSnapshot = Device & { widgets: WidgetWithAnchor[]; photos: PhotoWithAnchor[] };
+
+function parseAnchor(value?: string | null): CardAnchor {
+  const parsed = cardAnchor.safeParse(value);
+  return parsed.success ? parsed.data : "auto";
+}
+
+function resolveAnchor(widgetAnchor?: string | null, photoAnchor?: string | null): Exclude<CardAnchor, "auto"> {
+  const widget = parseAnchor(widgetAnchor);
+  if (widget !== "auto") return widget;
+  const photo = parseAnchor(photoAnchor);
+  return photo === "auto" ? "top-left" : photo;
+}
+
+export function resolveCardGeometry(
+  type: z.infer<typeof contentType>,
+  widgetAnchor?: string | null,
+  photoAnchor?: string | null
+) {
+  const { width, height } = cardSizes[contentType.parse(type)];
+  const anchor = resolveAnchor(widgetAnchor, photoAnchor);
+  const marginX = type === "notice" ? 24 : 18;
+  const marginTop = 22;
+  const marginBottom = 24;
+  const rawLeft = anchor.endsWith("right") ? SCREEN_WIDTH - width - marginX : marginX;
+  const rawTop = anchor.startsWith("bottom") ? SCREEN_HEIGHT - height - marginBottom : marginTop;
+  return {
+    left: Math.max(0, Math.min(SCREEN_WIDTH - width, rawLeft)),
+    top: Math.max(0, Math.min(SCREEN_HEIGHT - height, rawTop)),
+    width,
+    height
+  };
+}
+
+export function resolveDetailGeometry(
+  lines: string[],
+  widgetAnchor?: string | null,
+  photoAnchor?: string | null
+) {
+  const maxLineLen = lines.reduce((longest, line) => Math.max(longest, line.length), 0);
+  const width = Math.min(DETAIL_MAX_WIDTH, maxLineLen > 28 ? 344 : 268);
+  const height = Math.min(DETAIL_MAX_HEIGHT, Math.max(156, 124 + lines.length * 32));
+  const anchor = resolveAnchor(widgetAnchor, photoAnchor);
+  const marginX = 18;
+  const marginTop = 22;
+  const marginBottom = 24;
+  const rawLeft = anchor.endsWith("right") ? SCREEN_WIDTH - width - marginX : marginX;
+  const rawTop = anchor.startsWith("bottom") ? SCREEN_HEIGHT - height - marginBottom : marginTop;
+  return {
+    left: Math.max(0, Math.min(SCREEN_WIDTH - width, rawLeft)),
+    top: Math.max(0, Math.min(SCREEN_HEIGHT - height, rawTop)),
+    width,
+    height
+  };
+}
+
+export async function renderVariants(
+  photo: Buffer,
+  photoIndex: number,
+  content: WidgetWithAnchor,
+  photoAnchor?: string | null
+) {
+  const lines = z.array(z.string()).parse(JSON.parse(content.lines));
+  const attributes = {
+    widgetId: content.id,
+    photoIndex,
+    title: content.title,
+    lines,
+    validFrom: content.validFrom,
+    validUntil: content.validUntil,
+    type: content.type
+  };
+  const flags = content.priority ? 2 : 0;
+  const mainGeometry = resolveCardGeometry(contentType.parse(content.type), content.anchor, photoAnchor);
+  const detailGeom = resolveDetailGeometry(lines, content.anchor, photoAnchor);
+  return Promise.all([
+    renderCard(photo, { ...attributes, ...mainGeometry, flags }),
+    renderCard(photo, { ...attributes, ...detailGeom, flags: flags | 1 })
+  ]);
+}
+
+/** Render a new revision from an isolated, persisted snapshot. Throws for invalid data or wire limits. */
+export async function renderSnapshot(snapshot: DeviceSnapshot, revision: number): Promise<Buffer> {
+  const photos = snapshot.photos.length
+    ? snapshot.photos.map(photo => ({ pixels: Buffer.from(photo.pixels), anchor: photo.anchor ?? "top-left" }))
+    : [{ pixels: Buffer.alloc(480000, 238), anchor: "top-left" }];
+  const current = Math.floor(Date.now() / 1000);
+  const widgets = snapshot.widgets.filter(
+    content => content.page === snapshot.currentPage && (!content.validUntil || content.validUntil > current)
+  );
+  if (widgets.length > Math.floor(128 / (photos.length * 2))) {
+    throw new RangeError("Too many active widget variants");
+  }
+  const rendered = await Promise.all(
+    photos.flatMap((photo, photoIndex) =>
+      widgets.map(content => renderVariants(photo.pixels, photoIndex, content, photo.anchor))
+    )
+  );
+  const nextSyncSeconds = calculateSync({ ...snapshot, signal: signalSchema.parse(snapshot.signal) });
+  return encodeBundle({
+    revision,
+    photoSeconds: snapshot.photoSeconds,
+    widgetSeconds: snapshot.widgetSeconds,
+    nextSyncSeconds,
+    photos: photos.map(photo => photo.pixels),
+    widgets: rendered.flat()
+  });
+}

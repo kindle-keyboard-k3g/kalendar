@@ -1,8 +1,8 @@
 # ADR 0001 — Estratégia de ponte entre Kindlet (J2ME) e código nativo C/C++
 
-- **Status:** `proposed` (aguardando decisão do usuário)
+- **Status:** `accepted` (aprovada em 2026-12-19 — **Opção A**)
 - **Data:** 2026-12-19
-- **Relacionado:** [Spec `kindlet-cpp-wrapper`](../specs/kindlet-cpp-wrapper/spec.md) · [SoT `kindl4g`](../sot/kindl4g-device.md)
+- **Relacionado:** [Spec `kindlet-cpp-wrapper`](../specs/kindlet-cpp-wrapper/spec.md) · [Spec `kindle-client`](../specs/kindle-client/spec.md) · [SoT `kindl4g`](../sot/kindl4g-device.md)
 
 ## Contexto
 O Kindle 4 (`B023`, FW `4.1.4`) executa Kindlets (`.azw2`) dentro da VM **CVM / phoneME** (Java ME CDC 1.1 / Personal Basis Profile). Queremos uma experiência parecida com apps C/C++ no Android (NDK): o usuário abre um item nativo na biblioteca do Kindle (Kindlet) e a lógica pesada e/ou renderização roda em C/C++.
@@ -37,9 +37,11 @@ Precisamos escolher como o wrapper Java chama e conversa com o binário/bibliote
 - **Prós:** iteração mais rápida, zero código Java.
 - **Contras:** não atende ao requisito explícito de ter um **wrapper Kindlet nativo** que aparece como ebook interativo na biblioteca do Kindle.
 
-## Recomendação
-**Opção A (subprocesso nativo + IPC)** como base da v1, mantendo o core C/C++ totalmente agnóstico de transporte para permitir migrar (ou adicionar) **Opção B (JNI)** em uma v2 se houver necessidade real de latência/renderização dentro do container AWT/PBP.
+## Decisão aceita
+Adotar a **Opção A (subprocesso nativo via `Runtime.exec` + redirecionamento de stdio para logs + fallback co-empacotado via KUAL)**, mantendo o core C/C++ agnóstico de transporte.
 
-## Consequências (pendente de aprovação)
-- Se **A** for aprovada: definiremos o protocolo IPC mínimo e a estratégia de posse do `/dev/fb0` (direto vs via AWT).
-- Se **B** for aprovada: antes do código de domínio, faremos uma POC dedicada de `System.loadLibrary` no CVM real do `kindl4g` via SSH.
+## Consequências e contratos operacionais
+- **Isolamento de processo e stdio:** o Kindlet (`AbstractKindlet`, Java ME CDC 1.1 / KDK 1.0, compilado com JDK 8 `-source 1.4 -target 1.4`) dispara o binário nativo `/mnt/us/k4/bin/k4-kindler` redirecionando `stdin`, `stdout` e `stderr` para arquivos em `/mnt/us/k4/logs/` (nunca conectando pipes ao `stdout`/`stderr` do `cvm`, evitando *deadlock* caso o `cvm` seja pausado).
+- **Posse direta do `/dev/fb0`:** o processo nativo assume `/dev/fb0` e `/dev/input/event0..2` diretamente; o wrapper/launcher garante restauração segura do `cvm` (`killall -CONT cvm` caso pausado) e solicita repintura da UI do framework na saída (`echo 'send 139' > /proc/keypad`).
+- **Fallback co-empacotado (`Home → KUAL → k4`):** toda distribuição do `.azw2` acompanha a extensão KUAL em `wrapper-kindlet/kual/` chamando o mesmo binário nativo e fluxo de restauração.
+- **Testabilidade autônoma:** o core C/C++ roda integralmente fora da JVM (host CTest, simulador `600×800`, `qemu-arm` e execução direta via `ssh kindl4g`).
