@@ -17,6 +17,14 @@
 - [docs/sot/kindl4g-device.md](docs/sot/kindl4g-device.md) — leia para fatos verificados do hardware `kindl4g` (`B023`, FW `4.1.4`).
 - [docs/testing-k4.md](docs/testing-k4.md) — leia para rodar build/testes no simulador ou no `kindl4g` real sem intervenção manual constante.
 
+## Skills de design (UI/UX)
+- **UI UX Pro Max** (`ui-ux-pro-max-cli` v2.x, [repo](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)): instalado em `.claude/skills/ui-ux-pro-max/` (Claude Code) e `.agents/skills/ui-ux-pro-max/` (Codex e Antigravity). Busca local em Python: `python .claude/skills/ui-ux-pro-max/scripts/search.py "<consulta>" --design-system -p "<projeto>"`. Atualizar: `npx -y ui-ux-pro-max-cli@latest update`.
+- **Impeccable** (v4.13.16, [docs](https://impeccable.style/docs/)): instalado em `.claude/`, `.agents/` (Codex) e `.agent/` (Antigravity), com hooks em `.claude/settings.local.json` (ignorado pelo git), `.codex/hooks.json` e `.agents/hooks.json`. Launcher: `.claude/skills/impeccable/scripts/impeccable`. Atualizar: `npx impeccable update --project --providers=claude,codex,antigravity --yes`.
+- **Codex:** aprovar o hook do projeto em `/hooks` após instalar ou atualizar; invocar skills com `$impeccable` / `$ui-ux-pro-max`.
+- **Antigravity (`agy`):** skills do Impeccable em `.agent/skills/`; o manifesto de hooks fica em `.agents/hooks.json` (não ao lado das skills).
+- Há também instalações **globais** do Impeccable 4.1.1 (`~/`) que podem ser usadas no lugar da versão do projeto; ver a saída de `npx impeccable update --user`.
+- Pastas de skill são versionadas; `settings.local.json` não. Reinstalar com `--force` sobrescreve.
+
 ## Objetivo do repositório
 Desenvolver o **cliente Kindle** (display e-ink smart para a porta da geladeira, **somente bateria**; informações em primeiro plano + porta-retratos em slideshow secundário):
 - **Core nativo em C/C++** (`core/`, `platform/`) com **HAL** (`einkfb`, energia, teclado/D-pad, firmware) para **Kindle 4 Black (`B023`, `kindl4g`)** e futuramente **Kindle 3G Keyboard (K3)**.
