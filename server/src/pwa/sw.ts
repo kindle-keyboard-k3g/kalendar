@@ -6,8 +6,7 @@
  * @version 0.1.0
  */
 
-export const SERVICE_WORKER_JS = `const SHELL_CACHE = "k4-shell-v1";
-const DATA_CACHE = "k4-data-v1";
+export const SERVICE_WORKER_JS = `const SHELL_CACHE = "k4-shell-v2";
 const SHELL_URLS = [
   "/",
   "/manifest.webmanifest",
@@ -30,7 +29,7 @@ self.addEventListener("activate", event => {
     caches.keys().then(keys =>
       Promise.all(
         keys
-          .filter(key => key !== SHELL_CACHE && key !== DATA_CACHE)
+          .filter(key => key.startsWith("k4-") && key !== SHELL_CACHE)
           .map(key => caches.delete(key))
       )
     ).then(() => self.clients.claim())
@@ -49,33 +48,13 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // Network-first with read-only cache fallback for /v1/admin/* GETs
+  // Family data is private to the authenticated page; never persist it in Cache Storage.
   if (url.pathname.startsWith("/v1/admin/")) {
     event.respondWith(
-      fetch(request)
-        .then(response => {
-          if (response.ok && !url.pathname.endsWith("/preview.png")) {
-            const copy = response.clone();
-            caches.open(DATA_CACHE).then(cache => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(async () => {
-          const cached = await caches.match(request);
-          if (cached) {
-            const headers = new Headers(cached.headers);
-            headers.set("X-K4-Offline", "1");
-            return new Response(cached.body, {
-              status: cached.status,
-              statusText: cached.statusText,
-              headers
-            });
-          }
-          return new Response(
-            JSON.stringify({ error: "Sem conexão com o servidor k4.", offline: true }),
-            { status: 503, headers: { "Content-Type": "application/json; charset=utf-8" } }
-          );
-        })
+      fetch(request, { cache: "no-store" }).catch(() => new Response(
+        JSON.stringify({ error: "Sem conexão com o servidor k4.", offline: true }),
+        { status: 503, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } }
+      ))
     );
     return;
   }
@@ -91,14 +70,16 @@ self.addEventListener("fetch", event => {
           }
           return response;
         });
-        return cached || network;
+        if (!cached) return network;
+        network.catch(() => cached);
+        return cached;
       })
     );
     return;
   }
 
   // Main navigation shell "/"
-  if (request.mode === "navigate" || url.pathname === "/") {
+  if (url.pathname === "/") {
     event.respondWith(
       fetch(request)
         .then(response => {

@@ -28,7 +28,17 @@ export function createAuth(database: PrismaClient, config: Config) {
     secret: config.BETTER_AUTH_SECRET,
     baseURL: config.PUBLIC_BASE_URL,
     emailAndPassword: { enabled: true, disableSignUp: true },
-    disabledPaths: ["/token"],
+    disabledPaths: ["/token", "/get-access-token", "/refresh-token"],
+    socialProviders: config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET ? {
+      google: {
+        clientId: config.GOOGLE_CLIENT_ID,
+        clientSecret: config.GOOGLE_CLIENT_SECRET,
+        accessType: "offline",
+        prompt: "consent",
+        disableSignUp: true
+      }
+    } : {},
+    account: { encryptOAuthTokens: true, accountLinking: { disableImplicitLinking: true } },
     plugins: [
       jwt({ disableSettingJwtHeader: true }),
       mcp({

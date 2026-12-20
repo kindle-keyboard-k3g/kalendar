@@ -7,7 +7,9 @@ O cliente no Kindle é um **app nativo em C/C++** hospedado por um **wrapper Kin
 ## Estado atual
 - **Dispositivo físico `kindl4g` (K4B `B023`, FW `4.1.4`):** jailbreak (`K4-Jailbreak v1.0.0`), `KUAL v2.7.37`, `KOReader v2026.07.1` e `usbnet` (`ssh kindl4g`) ativos e verificados.
 - **Especificação (SDD):** todas as 5 specs (`device-sync`, `server`, `dashboard-pwa`, `kindle-client`, `kindlet-cpp-wrapper`) e o [ADR 0001](docs/adr/0001-kindlet-native-bridge.md) estão aprovados.
-- **Implementação ativa:** servidor TypeScript (`server/`), cliente C++ portátil (`core/`, `platform/`, `tests/`), wrapper Kindlet + KUAL (`wrapper-kindlet/`) e automação Docker (`mc106475`) + E2E no `kindl4g`.
+- **Implementação:** as cinco specs estão implementadas, com servidor TypeScript, cliente C++ portátil, wrapper Kindlet + KUAL e automações Docker e E2E no `kindl4g`. Acompanhe a [homologação](docs/specs/README.md#homologação-externa).
+- **Dashboard offline:** o shell e os recursos públicos ficam disponíveis pelo service worker. Uma aba já autenticada mantém os dados carregados em memória para consulta. Reabrir o painel exige verificar a sessão antes de exibir dados familiares.
+- **Homologação:** cliente nativo e abertura do `.azw2` assinado pela biblioteca do K4B, sincronização K4P1 via SSH, PWA responsiva e perfil K3 compilado para ARM foram verificados. Ver [testes e limites da homologação](docs/testing-k4.md).
 
 ## Documentação
 - [CLAUDE.md](CLAUDE.md) — instruções para agentes, comandos e variáveis de ambiente.

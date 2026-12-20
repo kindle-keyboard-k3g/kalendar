@@ -7,7 +7,8 @@
 #>
 param(
     [Parameter(Mandatory)][string]$Bundle,
-    [ValidateSet('kindle5','kindle')][string]$Profile='kindle5'
+    [ValidateSet('kindle5','kindle')][string]$Profile='kindle5',
+    [switch]$IncludeFixtures
 )
 $ErrorActionPreference='Stop'
 $root=Resolve-Path (Join-Path $PSScriptRoot '../..')
@@ -28,7 +29,11 @@ try {
     if ($LASTEXITCODE) { throw 'Bundle copy failed' }
     docker.exe --context mc106475 start -a $container | Tee-Object (Join-Path $output 'arm-abi.txt')
     if ($LASTEXITCODE) { throw 'ARM simulator failed' }
-    foreach ($artifact in 'k4-kindler','k4-simulator','k4-tests') {
+    $artifacts=@('k4-kindler','k4-simulator','k4-tests')
+    if ($IncludeFixtures) {
+        $artifacts+=@('k4-fixture-v2','k4-fixture-crash','k4-fixture-bad-selftest')
+    }
+    foreach ($artifact in $artifacts) {
         docker.exe --context mc106475 cp ("${container}:/arm/"+$artifact) (Join-Path $output $artifact)
         if ($LASTEXITCODE) { throw 'Artifact copy failed' }
     }

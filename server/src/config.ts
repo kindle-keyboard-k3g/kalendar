@@ -7,7 +7,7 @@
  */
 import { z } from "zod";
 
-const optionalNonEmpty = z.string().min(1).optional();
+const optionalNonEmpty = z.preprocess(value => value === "" ? undefined : value, z.string().min(1).optional());
 
 const schema = z.object({
   DATABASE_URL: z.string().startsWith("file:"),
@@ -21,6 +21,7 @@ const schema = z.object({
   SMARTTHINGS_WEBHOOK_SECRET: optionalNonEmpty,
   GOOGLE_CLIENT_ID: optionalNonEmpty,
   GOOGLE_CLIENT_SECRET: optionalNonEmpty,
+  PROVIDER_SECRETS_DIR: optionalNonEmpty,
   LOCAL_PHOTOS_ROOT: optionalNonEmpty
 }).refine(
   value =>

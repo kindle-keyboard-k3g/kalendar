@@ -45,6 +45,16 @@ import {
   evaluateSmartThingsSignal,
   smartthingsPayloadSchema
 } from "./providers/smartthings.ts";
+import {
+  archSchema,
+  decodeReleaseBase64,
+  deleteRelease,
+  listReleases,
+  publishRelease,
+  publishUpdateBodySchema,
+  requireAnyFamilyAdmin,
+  semverSchema
+} from "./updates.ts";
 
 const widgetIdParam = z.coerce.number().int().positive();
 
@@ -71,8 +81,13 @@ function parseLines(raw: string): string[] {
 /** Construct session-authenticated `/v1/admin` routes scoped to family memberships. */
 export function adminRouter(database: PrismaClient, config: Config, auth: Auth): express.Router {
   const router = express.Router();
+  router.use((_request, response, next) => {
+    response.set("Cache-Control", "no-store");
+    next();
+  });
   const smallJson = express.json({ limit: "128kb" });
   const largeJson = express.json({ limit: "12mb" });
+  const updateJson = express.json({ limit: "24mb" });
   const rawImage = express.raw({ type: "image/*", limit: "10mb" });
 
   type AuthenticatedRequest = Request & { userId?: string };
@@ -95,6 +110,15 @@ export function adminRouter(database: PrismaClient, config: Config, auth: Auth):
     if (!userId) throw new OperationError(401, "Authentication required");
     return userId;
   }
+
+  const requireFamilyAdmin: RequestHandler = async (request, _response, next) => {
+    try {
+      await requireAnyFamilyAdmin(database, authenticatedUserId(request));
+      next();
+    } catch (error) {
+      next(error);
+    }
+  };
 
   router.get("/me", requireAuth, async (request, response) => {
     const userId = authenticatedUserId(request);
@@ -240,7 +264,7 @@ export function adminRouter(database: PrismaClient, config: Config, auth: Auth):
     const selectedWidgets = query.widgetId
       ? device.widgets.filter(w => w.id === query.widgetId)
       : device.widgets
-          .filter(w => w.page === targetPage && (!w.validUntil || w.validUntil > now))
+          .filter(w => w.page === targetPage && (!w.validFrom || w.validFrom <= now) && (!w.validUntil || w.validUntil > now))
           .slice(0, 1);
 
     if (query.widgetId && selectedWidgets.length === 0) {
@@ -298,7 +322,7 @@ export function adminRouter(database: PrismaClient, config: Config, auth: Auth):
     const familyId = z.uuid().parse(request.params.familyId);
     const kind = providerKindSchema.parse(request.params.kind);
     await authorizeFamily(database, { userId, scopes: new Set() }, familyId, true);
-    response.json(await upsertFamilyProvider(database, familyId, kind, request.body));
+    response.json(await upsertFamilyProvider(database, config, familyId, kind, request.body));
   });
 
   router.post("/families/:familyId/providers/:kind/sync", requireAuth, largeJson, async (request, response) => {
@@ -309,7 +333,37 @@ export function adminRouter(database: PrismaClient, config: Config, auth: Auth):
     const body = request.body && typeof request.body === "object" && !Array.isArray(request.body)
       ? (request.body as Record<string, unknown>)
       : undefined;
-    response.json(await syncFamilyProvider(database, config, familyId, kind, body));
+    response.json(await syncFamilyProvider(database, config, familyId, kind, body, { auth, userId }));
+  });
+
+  router.get("/updates", requireAuth, requireFamilyAdmin, async (request, response) => {
+    let arch: string | undefined;
+    if (request.query.arch !== undefined) {
+      if (typeof request.query.arch !== "string") {
+        throw new OperationError(400, "Invalid arch");
+      }
+      arch = archSchema.parse(request.query.arch);
+    }
+    response.json(await listReleases(database, arch));
+  });
+
+  router.post("/updates", requireAuth, requireFamilyAdmin, updateJson, async (request, response) => {
+    const input = publishUpdateBodySchema.parse(request.body);
+    const binary = decodeReleaseBase64(input.dataBase64);
+    const created = await publishRelease(database, {
+      arch: input.arch,
+      version: input.version,
+      binary,
+      notes: input.notes
+    });
+    response.status(201).json(created);
+  });
+
+  router.delete("/updates/:arch/:version", requireAuth, requireFamilyAdmin, async (request, response) => {
+    const arch = archSchema.parse(request.params.arch);
+    const version = semverSchema.parse(request.params.version);
+    await deleteRelease(database, arch, version);
+    response.status(204).end();
   });
 
   return router;

@@ -20,8 +20,9 @@ k4/
 
 ## Ambiente de build e empacotamento
 1. **Docker remoto (`mc106475`):** container com **JDK 8** executando `javac -source 1.4 -target 1.4` (bytecode `v48.0`) contra `Kindlet-1.3.jar` e `basis.jar` (extraídos em `tmp/` ou stubs compilados em `wrapper-kindlet/stubs/` e omitidos no JAR final).
+   - A ponte usa o frontend existente do [Kindlet Jailbreak](https://bitbucket.org/ixtab/kindletjailbreak) (`K4_KINDLET_JAILBREAK_JAR` ou KUAL KDK 1.0 em `tmp/kual/`) e inclui somente suas classes `ixtab/jailbreak/Jailbreak*` no `.azw2` para solicitar a permissão sobre o domínio do Kindlet. O SDK, stubs e arquivo KUAL de origem ficam fora do pacote.
 2. **Assinatura `.azw2`:** `jarsigner` usando `K4_KEYSTORE_PATH` / `K4_KEYSTORE_PASS` de `.env` (ou keystore dev local gerada em `tmp/` para testes locais; nunca versionar keystores ou `.azw2`).
-3. **Fallback KUAL:** `wrapper-kindlet/kual/k4/` com `config.xml`, `menu.json` e `bin/launch.sh` co-empacotados.
+3. **Fallback KUAL:** `wrapper-kindlet/kual/k4/` com `config.xml`, `menu.json` e `run-k4.sh` co-empacotados.
 
 ## Tarefas incrementais
 1. Implementar `wrapper-kindlet/src/` (`K4Kindlet.java`) com `AbstractKindlet`, spawn de `/mnt/us/k4/bin/k4-kindler` via `Runtime.exec` com shell/redirect de `stdin`/`stdout`/`stderr` para `/mnt/us/k4/logs/`, watchdog e restauração (`killall -CONT cvm` + `echo 'send 139' > /proc/keypad`).

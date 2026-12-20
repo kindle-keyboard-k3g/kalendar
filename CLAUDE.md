@@ -33,16 +33,22 @@ Desenvolver o **cliente Kindle** (display e-ink smart para a porta da geladeira,
 - **Estrutura:** `core/` (C++11 portátil), `platform/{host,kindle}/`, `wrapper-kindlet/` (KDK 1.0 `.azw2` + KUAL), `tests/{unit,e2e-k4}/`, `docker/client/`, `server/` (TypeScript/Prisma/PWA/MCP), `scripts/{build,simulator,device}/`.
 - **Contexto Docker remoto validado:** `docker --context mc106475` (`ssh://mc106475-wg`, Linux x86_64, Docker 29.1.3). Manter `desktop-linux` como contexto padrão e **não** modificar containers preexistentes sem autorização.
 - **Servidor (Host):** `cd server && npm run build && npm test` (`tsc --noEmit` + testes de bundle, política, renderização, integração e PWA) e `cd server && npm run demo`.
+- **PWA visual:** `python scripts/simulator/Verify-Pwa.py` — Chromium headless com família e SQLite sintéticos, login, criação de balão, foto, offline, logout mobile, contraste e largura nas quatro áreas; relatório em `outputs/pwa-verify/` e capturas em `.playwright-mcp/`.
+- **Google:** `scripts/server/Enable-GoogleApis.ps1 -ProjectId SEU_PROJETO` habilita e verifica Calendar e Photos Picker no Google Cloud CLI; relatório em `outputs/enable-google-apis/`. O cliente OAuth Web é configurado no Google Auth Platform conforme [visão do produto](docs/product-overview.md#integração-opcional-com-google-agenda-e-google-fotos).
+- **Documentação:** `python scripts/docs/Verify-DocLinks.py` verifica links relativos e alcance da documentação desde este arquivo; relatório em `outputs/doc-links/`.
 - **Cliente C++ e Kindlet (`mc106475`):**
   - `scripts/build/Build-Client.ps1 -Target host` — CMake Debug/Release + `ctest`.
   - `scripts/build/Build-Client.ps1 -Target arm -Profile kindle5` (`-Profile kindle` para K3) — cross-compile estático + `qemu-arm`.
-  - `scripts/build/Export-Client.ps1` — exporta pacote + binário ARM.
+  - `scripts/build/Export-Client.ps1` — exporta pacote + binário ARM (`-IncludeFixtures` inclui binários de teste de atualização).
   - `scripts/build/Build-Kindlet.ps1` — compila `.azw2` (JDK 8 `-source 1.4 -target 1.4`) + pacote KUAL.
   - `scripts/simulator/Capture-Client.ps1` + `scripts/simulator/Verify-Captures.py` — gera e valida PNGs `600×800` em 16 tons de cinza.
+  - `scripts/simulator/Verify-AutoUpdate.py` — valida autoatualização ponta a ponta (`server/` + fixture HTTP GitHub Releases + `k4-client-host:local` + `k4-client-arm:local` via `qemu-arm` + guarda de rollback `run-k4.sh`); relatório em `outputs/auto-update/`.
 - **Dispositivo (`scripts/device/`):** saídas em `outputs/<script>/<YYYY-MM-DD_HHMMSS>.*` (`outputs/` e `tmp/` são gitignored):
   - `scripts/device/bind_rndis_driver.ps1` — vincula `rndiscmp.inf` ao Kindle RNDIS (`VID_0525&PID_A4A2`) em PowerShell admin (log em `outputs/bind_rndis_driver/`).
   - `scripts/device/collect_k4_baseline.ps1` — inventário read-only via `ssh kindl4g` + `-EnableAutoBoot` (log em `outputs/collect_k4_baseline/`).
   - `scripts/device/Test-K4Device.ps1` — runner E2E autônomo no `kindl4g` (pré-checagem, deploy + SHA-256, injeção de teclas, captura `/dev/fb0` → PNG, restauração do framework; log em `outputs/e2e-k4/`).
+  - `scripts/device/Capture-K4Screen.ps1` — inspeciona a tela nativa do Kindle e opcionalmente injeta uma sequência de teclas; imagens em `.playwright-mcp/`, metadados em `outputs/kindlet-home/`.
+  - `scripts/device/Verify-DeviceSync.py` — valida `K4P1` e eventos pelo binário ARM no `kindl4g`, contra servidor sintético via túnel SSH. Relatório em `outputs/device-sync/`.
 
 ## Testes no `kindl4g` (sem intervenção humana constante)
 Detalhes completos em [docs/testing-k4.md](docs/testing-k4.md). Pirâmide:
@@ -52,8 +58,8 @@ Detalhes completos em [docs/testing-k4.md](docs/testing-k4.md). Pirâmide:
 4. **Device E2E (`ssh kindl4g` — ATIVO e validado):** `192.168.15.244` (host `192.168.15.201/24`, Ed25519 sem senha, `/mnt/us/usbnet/auto` ligado, `Linux 2.6.31-rt11-lab126`, `EGLIBC 2.12.1`, `/dev/fb0` `600×800` `8 bpp` `stride 600`, `fx_update_full = 1`).
 
 ## Variáveis de ambiente / configuração (apenas nomes)
-- **Dispositivo & deploy:** `K4_SSH_HOST`, `K4_SSH_USER`, `K4_SSH_KEY_PATH`, `K4_KEYSTORE_PATH`, `K4_KEYSTORE_PASS`, `KDK_SDK_PATH`
-- **Cliente nativo:** `K4_ENDPOINT`, `K4_DEVICE_TOKEN`, `K4_CA_FILE`, `K4_TEST_HTTP`, `K4_REDUCE_MOTION`, `K4_MANAGE_WIFI`
+- **Dispositivo & deploy:** `K4_SSH_HOST`, `K4_SSH_USER`, `K4_SSH_KEY_PATH`, `K4_KEYSTORE_PATH`, `K4_KEYSTORE_PASS`, `KDK_SDK_PATH`, `K4_KINDLET_JAILBREAK_JAR`
+- **Cliente nativo:** `K4_ENDPOINT`, `K4_DEVICE_TOKEN`, `K4_CA_FILE`, `K4_TEST_HTTP`, `K4_REDUCE_MOTION`, `K4_MANAGE_WIFI`, `K4_UPDATE_SOURCE`, `K4_GITHUB_REPO`, `K4_GITHUB_API_URL`, `K4_UPDATE_ARCH`, `K4_AUTO_UPDATE`, `K4_UPDATE_INTERVAL_SECONDS`, `K4_UPDATE_ON_STARTUP`, `K4_UPDATE_AUTO_REEXEC`, `K4_HEADLESS`
 - **Servidor, segurança & provedores:** `ALLOW_INSECURE_HTTP`, `COOKIE_SECURE`, `SMARTTHINGS_WEBHOOK_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
 
 ## Convenções e decisões do projeto

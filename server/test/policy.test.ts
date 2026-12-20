@@ -79,6 +79,18 @@ test("COOKIE_SECURE and ALLOW_INSECURE_HTTP are decoupled from ALLOW_INSECURE_DE
   assert.equal(prodHttps.ALLOW_INSECURE_DEMO, "0");
   assert.equal(resolveSecureCookies(prodHttps), true);
 
+  const blankProviders = loadConfig({
+    DATABASE_URL: "file:./prod.sqlite",
+    BETTER_AUTH_SECRET: secret,
+    PUBLIC_BASE_URL: "https://k4.example.invalid",
+    GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "",
+    SMARTTHINGS_WEBHOOK_SECRET: "", LOCAL_PHOTOS_ROOT: ""
+  });
+  assert.equal(blankProviders.GOOGLE_CLIENT_ID, undefined);
+  assert.equal(blankProviders.GOOGLE_CLIENT_SECRET, undefined);
+  assert.equal(blankProviders.SMARTTHINGS_WEBHOOK_SECRET, undefined);
+  assert.equal(blankProviders.LOCAL_PHOTOS_ROOT, undefined);
+
   const lanHttp = loadConfig({
     DATABASE_URL: "file:./lan.sqlite",
     BETTER_AUTH_SECRET: secret,

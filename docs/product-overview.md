@@ -40,6 +40,22 @@ Transformar Kindles antigos em **displays e-ink smart para a porta da geladeira*
 - **Upload direto** pela PWA.
 - Uma fonte indisponível nunca interrompe as demais.
 
+**Credenciais do Immich.** As chaves de API são configuradas pela PWA e gravadas em arquivos de segredo por família, no diretório `PROVIDER_SECRETS_DIR` (por padrão, `provider-secrets/` ao lado do SQLite, `/data/provider-secrets` no container). O SQLite contém apenas as configurações não secretas e uma referência à versão da chave. Em Linux, o diretório usa permissões `0700` e os arquivos `0600`. Preserve esse diretório ao restaurar backups. Ao mudar o endereço do servidor para outra origem (protocolo, domínio ou porta), informe a chave de API explicitamente. Chaves legadas da configuração SQLite são migradas ao salvar ou sincronizar; substitua essas chaves no Immich se o banco histórico ou backups contiverem a credencial antiga.
+
+### Integração opcional com Google Agenda e Google Fotos
+
+1. No Google Cloud, habilite as APIs com `gcloud services enable calendar-json.googleapis.com photospicker.googleapis.com --project=SEU_PROJETO`. Em Google Auth Platform, configure a tela de consentimento e crie uma credencial OAuth para aplicativo Web. Cadastre a URI de redirecionamento `PUBLIC_BASE_URL` seguida de `/api/auth/callback/google`.
+
+2. Configure `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no ambiente do servidor. O Compose repassa essas variáveis ao contêiner. Mantenha o mesmo `BETTER_AUTH_SECRET` entre reinicializações para preservar a autorização criptografada.
+3. Entre na PWA com a conta da família (administrador) e acesse **Fotos e Provedores**. Vincule a conta Google com o mesmo endereço de e-mail do usuário k4 e conceda o acesso solicitado pelo provedor. A autorização é individual por usuário e pode ser renovada pelo mesmo fluxo.
+4. Em Google Agenda, sincronize para publicar os próximos 14 dias do calendário principal em balões de compromissos, aniversários, semana e fim de semana. Uma nova sincronização atualiza os balões importados e preserva os balões manuais. Em Google Fotos, escolha um aparelho, abra o seletor do Google, selecione as imagens e importe a seleção na PWA. O limite de oito fotos por aparelho continua válido e as imagens já importadas são ignoradas.
+
+O domínio escolhido é `https://kindle.konexaplatform.xyz` e o callback OAuth será `https://kindle.konexaplatform.xyz/api/auth/callback/google`. A URL precisa estar servindo o backend antes do teste OAuth real.
+
+O Better Auth gerencia OAuth e armazena as credenciais cifradas no banco. O servidor usa permissões somente leitura (`calendar.events.readonly` e `photospicker.mediaitems.readonly`), disponíveis após consentimento. A sessão de seleção de fotos é temporária, vinculada ao administrador, à família e ao aparelho, expira em até uma hora ou ao reiniciar o servidor. As importações preservam conteúdo offline no Kindle; uma nova seleção é necessária para importar novas fotos.
+
+Referências: [OAuth do Better Auth](https://better-auth.com/docs/concepts/oauth), [eventos da Google Calendar API](https://developers.google.com/workspace/calendar/api/v3/reference/events/list) e [Google Photos Picker API](https://developers.google.com/photos/picker/guides/get-started-picker).
+
 ## UI/UX E-Ink e processo visual
 - **Estética:** vidro fosco estilo **Apple Liquid Glass**, **pré-processado no servidor** sobre a foto limpa; o Kindle recebe a foto base + recortes prontos de cada balão e atualiza só a região afetada quando o driver permitir.
 - **Tiling (estilo Windows 8 Start Menu):** `1×1`, `2×1`, `2×2`, `2×4` (largura × altura). Tela útil nominal ~91,4 × 121,9 mm; leitura a ~80 cm sugere ~31–34 px de altura visível de letra; validar largura `2×` (~280 px vs ~376 px conforme área livre da foto).

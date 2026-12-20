@@ -16,10 +16,15 @@ $env:DOCKER_BUILDKIT='0'
 $stage=Join-Path $root "tmp/client-build-$([guid]::NewGuid())"
 New-Item -ItemType Directory -Path $stage | Out-Null
 try {
-    foreach ($path in 'CMakeLists.txt','core','platform','tests/unit','docker/client') {
+    foreach ($path in 'CMakeLists.txt','core','platform','tests/unit','tests/fixtures','docker/client') {
+        $sourcePath=Join-Path $root $path
+        if (-not (Test-Path -LiteralPath $sourcePath)) {
+            if ($path -eq 'tests/fixtures') { continue }
+            throw "Missing required build path: $sourcePath"
+        }
         $destination=Join-Path $stage $path
         New-Item -ItemType Directory -Force (Split-Path $destination) | Out-Null
-        Copy-Item -LiteralPath (Join-Path $root $path) -Destination $destination -Recurse
+        Copy-Item -LiteralPath $sourcePath -Destination $destination -Recurse
     }
     docker.exe context inspect mc106475 | Out-Null
     if ($LASTEXITCODE) { throw 'Context inspection failed' }

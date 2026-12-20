@@ -47,6 +47,28 @@ try {
         Copy-Item -LiteralPath (Join-Path $root $path) -Destination $dest -Recurse
     }
 
+    $sdkPath = if ($env:KDK_SDK_PATH) { $env:KDK_SDK_PATH } else { Read-DotEnvValue $envFile 'KDK_SDK_PATH' }
+    if (-not $sdkPath) { $sdkPath = Join-Path $root 'tmp/kdk' }
+    if (-not [System.IO.Path]::IsPathRooted($sdkPath)) { $sdkPath = Join-Path $root $sdkPath }
+    $sdkStage = Join-Path $stage 'sdk'
+    New-Item -ItemType Directory -Force -Path $sdkStage | Out-Null
+    foreach ($file in 'Kindlet-1.3.jar', 'basis.jar') {
+        $candidate = Join-Path $sdkPath $file
+        if (Test-Path -LiteralPath $candidate) { Copy-Item -LiteralPath $candidate -Destination $sdkStage }
+    }
+    $frontend=if ($env:K4_KINDLET_JAILBREAK_JAR) { $env:K4_KINDLET_JAILBREAK_JAR } else { Read-DotEnvValue $envFile 'K4_KINDLET_JAILBREAK_JAR' }
+    if (-not $frontend) {
+        $frontend=Get-ChildItem -LiteralPath (Join-Path $root 'tmp/kual') -Filter 'KUAL-KDK-1.0.azw2' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+    }
+    if (-not $frontend) { throw 'Configure K4_KINDLET_JAILBREAK_JAR with the Kindlet Jailbreak frontend or KUAL KDK 1.0 archive' }
+    if (-not [System.IO.Path]::IsPathRooted($frontend)) { $frontend=Join-Path $root $frontend }
+    Copy-Item -LiteralPath $frontend -Destination (Join-Path $sdkStage 'jailbreak.jar')
+    if (Test-Path -LiteralPath (Join-Path $sdkStage 'Kindlet-1.3.jar')) {
+        Write-Host 'Compiling against extracted KDK 1.0 API'
+    } else {
+        Write-Host 'Compiling against KDK 1.0 stubs'
+    }
+
     docker.exe context inspect mc106475 | Out-Null
     if ($LASTEXITCODE) { throw 'Docker context mc106475 inspection failed' }
 
@@ -67,9 +89,13 @@ if [ -z "$aliases" ]; then
   echo "No PrivateKeyEntry aliases found in keystore" >&2
   exit 1
 fi
+if printf '%s\n' "$aliases" | grep -qx dktest && printf '%s\n' "$aliases" | grep -qx ditest && printf '%s\n' "$aliases" | grep -qx dntest; then
+  # The current jailbreak and KUAL use this three-certificate set.
+  aliases='dntest ditest dktest'
+fi
 for alias in $aliases; do
   jarsigner -keystore /tmp/sign.keystore -storepass:file /tmp/pass.txt \
-    -sigalg SHA256withRSA -digestalg SHA-256 /out/k4.azw2 "$alias" >/dev/null
+    -keypass:file /tmp/pass.txt -digestalg SHA-256 /out/k4.azw2 "$alias"
 done
 jarsigner -verify /out/k4.azw2
 rm -f /tmp/pass.txt /tmp/sign.keystore
@@ -80,7 +106,7 @@ rm -f /tmp/pass.txt /tmp/sign.keystore
     $containerCreated = $true
 
     $passFile = Join-Path $stage 'pass.txt'
-    $effectivePass = if ($useCustomKeystore) { $keystorePass } else { 'k4devstore' }
+    $effectivePass = if ($useCustomKeystore) { $keystorePass } else { [guid]::NewGuid().ToString('N') }
     [System.IO.File]::WriteAllText($passFile, $effectivePass, (New-Object System.Text.UTF8Encoding($false)))
     docker.exe --context mc106475 cp $passFile "${container}:/tmp/pass.txt"
     if ($LASTEXITCODE) { throw 'Failed to copy keystore pass file' }

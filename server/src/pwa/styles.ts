@@ -8,21 +8,21 @@
 
 export const STYLES_CSS = `/* k4 Operate Visual System — Warm e-ink paper & deep pine */
 @font-face {
-  font-family: "Inter";
+  font-family: "Inter"; /* impeccable-disable-line overused-font -- Dashboard PWA spec requires self-hosted Inter */
   src: url("/assets/fonts/Inter-400.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Inter";
+  font-family: "Inter"; /* impeccable-disable-line overused-font -- Dashboard PWA spec requires self-hosted Inter */
   src: url("/assets/fonts/Inter-600.ttf") format("truetype");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Inter";
+  font-family: "Inter"; /* impeccable-disable-line overused-font -- Dashboard PWA spec requires self-hosted Inter */
   src: url("/assets/fonts/Inter-700.ttf") format("truetype");
   font-weight: 700;
   font-style: normal;
@@ -51,7 +51,7 @@ export const STYLES_CSS = `/* k4 Operate Visual System — Warm e-ink paper & de
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif; /* impeccable-disable-line overused-font -- Self-hosted Inter mandated by SPEC.md §4.2 */
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif; /* impeccable-disable-line overused-font -- Dashboard PWA spec requires self-hosted Inter */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -391,6 +391,10 @@ textarea:disabled {
   min-height: 40px;
   padding: 0.5rem 0.75rem;
   font-size: 0.8125rem;
+}
+
+.mobile-account {
+  display: none;
 }
 
 /* Status badges & banners */
@@ -971,6 +975,50 @@ td {
 }
 
 @media (max-width: 960px) {
+  .btn-sm {
+    min-height: 44px;
+  }
+
+  .mobile-account {
+    display: inline-flex;
+    margin-top: 1rem;
+  }
+
+  #devices-table-wrap thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  #devices-table-wrap tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  #devices-table-wrap td {
+    display: block;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #devices-table-wrap td:first-child,
+  #devices-table-wrap td:last-child {
+    grid-column: 1 / -1;
+  }
+
+  #devices-table-wrap td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--ink-muted);
+  }
   .app-shell {
     grid-template-columns: 1fr;
     padding-bottom: 0;

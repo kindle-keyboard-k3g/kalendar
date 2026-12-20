@@ -1,6 +1,6 @@
 # Servidor k4
 
-Status: **approved** — 2026-12-19 (atualizado com APIs da PWA, provedores domésticos, telemetria `DeviceHour` e padrões visuais `impeccable`).
+Status: **approved** — 2026-12-20 (atualizado com distribuição de atualizações `ClientRelease`, APIs da PWA, provedores domésticos, telemetria `DeviceHour` e padrões visuais `impeccable`).
 
 ## Critérios de aceitação
 
@@ -24,6 +24,10 @@ Status: **approved** — 2026-12-19 (atualizado com APIs da PWA, provedores dom�
   - Adaptadores prontos para uso doméstico em `server/src/providers/`: `local_photos` (importação de diretório local autorizado), `ics_calendar` (parser `.ics` para agenda e aniversários), `immich` (`url` + `apiKey`) e `smartthings`.
   - Provedores OAuth opcionais (`google_calendar`, `google_photos`) protegidos por `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, exibindo instrução clara em PT-BR quando não configurados.
   - Webhook autenticado `POST /v1/signals/smartthings` (token/segredo via `SMARTTHINGS_WEBHOOK_SECRET`) mapeando eventos domésticos para `Device.signal` e disparando `publishRevision` quando aplicável.
+- **AC11 (Distribuição de atualizações do cliente nativo):**
+  - Modelo Prisma `ClientRelease` (`id`, `arch`, `version`, `sha256`, `size` `1..16 MiB`, `binary`, `notes`, `publishedAt`, `@@unique([arch, version])`).
+  - Rotas autenticadas de dispositivo (`Authorization: Bearer <deviceToken>`): `GET /v1/device/update/manifest?arch=<arch>` (seleção por comparação numérica de semver, nunca lexicográfica; ETag `<sha256>`) e `GET /v1/device/update/artifact?arch=<arch>&version=<version>` (`application/octet-stream`, `X-K4-Sha256`, `X-K4-Version`).
+  - Rotas administrativas (`requireAuth` + papel `admin` na família): `GET /v1/admin/updates`, `POST /v1/admin/updates` (JSON até `24mb`, validação estrita de `arch`, semver, `notes <= 2000` e conflito `409`), `DELETE /v1/admin/updates/:arch/:version` e comando CLI `publish-update` em `server/src/admin.ts`.
 
 ## Fora de escopo
 - Provisionamento automático de DNS/túnel Cloudflare/Dokploy fora do repositório.

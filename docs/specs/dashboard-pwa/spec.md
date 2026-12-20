@@ -35,10 +35,12 @@ Construir a interface web progressiva (PWA) e as telas de autenticação (`/logi
    - **Aparelhos & Família:** listagem de aparelhos (bateria, carregamento/status online, `revision` vs `appliedRevision`, provisionamento de token exibido uma única vez na criação, revogação), membros/papéis da família e visão geral de permissões OAuth/MCP.
 
 ## Critérios de aceitação
-- [ ] **AC1 (Rotas e contratos):** `/`, `/login`, `/consent`, `/manifest.webmanifest`, `/sw.js` e `/assets/*` respondem com headers, MIME types e autenticação corretos (testados em `server/test/pwa.test.ts`).
-- [ ] **AC2 (Fluxo editorial completo):** criação/edição de balões, upload/remoção de fotos, preview PNG `600×800`, política de energia/sinal e sincronização de provedores funcionam ponta a ponta contra `/v1/admin/*`.
-- [ ] **AC3 (Auditoria `impeccable` e responsividade):** captura Playwright headless em desktop (`1440×900`) e mobile (`390×844`) sem overflow horizontal, sem contraste abaixo do piso e aprovada em `detect.mjs --json`.
-- [ ] **AC4 (Offline & acessibilidade):** estado offline no service worker exibe banner claro sem quebra; foco visível, rótulos e contraste validados.
+- [x] **AC1 (Rotas e contratos):** `/`, `/login`, `/consent`, `/manifest.webmanifest`, `/sw.js` e `/assets/*` respondem com headers, MIME types e autenticação corretos (testados em `server/test/pwa.test.ts`).
+- [x] **AC2 (Fluxo editorial completo):** criação/edição de balões, upload/remoção de fotos, preview PNG `600×800`, política de energia/sinal e sincronização de provedores funcionam ponta a ponta contra `/v1/admin/*`.
+- [x] **AC3 (Auditoria `impeccable` e responsividade):** captura Playwright headless em desktop (`1440×900`) e mobile (`390×844`) sem overflow horizontal, sem contraste abaixo do piso e aprovada em `detect.mjs --json`.
+- [x] **AC4 (Offline & acessibilidade):** estado offline no service worker exibe banner claro sem quebra; foco visível, rótulos e contraste validados.
+
+Verificação automatizada em [testes da PWA](../../testing-k4.md#verificação-da-dashboard-pwa). O teste de integrações externas usa respostas sintéticas até que o administrador conclua a autorização OAuth.
 
 ## Fora de escopo
 - Edição avançada de fotos pixel-a-pixel no navegador (recortes e vidro fosco continuam pré-processados no servidor).

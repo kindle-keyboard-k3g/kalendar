@@ -1,15 +1,19 @@
 /**
  * @file Kindle
- * @purpose Render cached dashboard on Kindle framebuffer and handle physical controls.
+ * @purpose Render cached dashboard on Kindle framebuffer, handle physical controls, and manage OTA updates.
  * @author k4 contributors
- * @date 2026-12-19
+ * @date 2026-12-20
  * @version 1.0.0
  */
 #include "k4/Cache.hpp"
 #include "k4/KindleProfile.hpp"
+#include "k4/Sha256.hpp"
+#include "k4/Updater.hpp"
+#include "UpdateManager.hpp"
 #ifdef K4_NETWORK
 #include "Transport.hpp"
 #include "EventJournal.hpp"
+#include "UpdateTransport.hpp"
 #endif
 #include <linux/fb.h>
 #include <linux/input.h>
@@ -37,6 +41,11 @@ volatile std::sig_atomic_t stopping = 0;
 void stop(int) { stopping = 1; }
 enum { UPDATE_AREA = 18141, UPDATE_PARTIAL = 0, UPDATE_FULL = 1 };
 struct UpdateArea { int x1, y1, x2, y2, effect; void* buffer; };
+bool envEnabled(const char* name, bool defaultValue = false) {
+    const char* value = std::getenv(name);
+    if (!value || !*value) return defaultValue;
+    return std::string(value) == "1";
+}
 void runHelper(const char* binary, const char* arg1, const char* arg2, const char* arg3) {
     if (::access(binary, X_OK) != 0) return;
     const pid_t pid = ::fork();
@@ -59,7 +68,7 @@ void unlockControl(const char* path) {
 }
 class Descriptor {
 public:
-    Descriptor(const char* path, int flags) : handle(::open(path, flags)) {}
+    Descriptor(const char* path, int flags) : handle(path ? ::open(path, flags) : -1) {}
     ~Descriptor() { if (handle >= 0) ::close(handle); }
     Descriptor(const Descriptor&) = delete;
     Descriptor& operator=(const Descriptor&) = delete;
@@ -69,7 +78,11 @@ private:
 };
 class Display {
 public:
-    Display() : framebuffer("/dev/fb0", O_RDWR), video{} {
+    explicit Display(bool headlessMode)
+        : headless(headlessMode),
+          framebuffer(headlessMode ? nullptr : "/dev/fb0", O_RDWR),
+          video{} {
+        if (headless) return;
         fb_var_screeninfo variable{};
         fb_fix_screeninfo fixed{};
         const int handle = framebuffer.native();
@@ -87,8 +100,11 @@ public:
         video.pixels = static_cast<unsigned char*>(mapped);
     }
     ~Display() { if (video.pixels) munmap(video.pixels, video.size); }
-    void forceFullRefresh() { video.previous.reset(); }
+    void forceFullRefresh() {
+        if (!headless) video.previous.reset();
+    }
     void present(const k4::Frame& frame) {
+        if (headless) return;
         const bool full = !video.previous || video.refreshes >= 12;
         const auto damage = full ? k4::Damage(0, 0, 599, 799) : frame.difference(*video.previous);
         if (damage.empty()) return;
@@ -128,6 +144,7 @@ private:
                 k4::GrayPixel{pixels[column - left]}, k4::ScreenColumn{static_cast<unsigned>(column)}).value;
         }
     }
+    bool headless;
     Descriptor framebuffer;
     Video video;
 };
@@ -163,7 +180,13 @@ public:
                 events[count++] = pollfd{fd, POLLIN, 0};
             }
         }
-        if (count == 0 || poll(events, count, milliseconds) <= 0) return Key::None;
+        if (count == 0) {
+            if (milliseconds > 0) {
+                ::poll(nullptr, 0, std::min(milliseconds, 200));
+            }
+            return Key::None;
+        }
+        if (poll(events, count, milliseconds) <= 0) return Key::None;
         for (nfds_t i = 0; i < count; ++i) {
             if (!(events[i].revents & POLLIN)) continue;
             const int fd = events[i].fd;
@@ -205,7 +228,8 @@ private:
 using Clock = std::chrono::steady_clock;
 class PowerGuard {
 public:
-    PowerGuard() : active(false) {
+    explicit PowerGuard(bool headlessMode) : active(false) {
+        if (headlessMode) return;
         const char* setting = std::getenv("K4_PREVENT_SCREENSAVER");
         if (setting && std::string(setting) == "0") return;
         if (::access("/usr/bin/lipc-set-prop", X_OK) == 0) {
@@ -367,7 +391,115 @@ private:
     struct State { unsigned photo, slide; bool focus, detail, menu; unsigned zoom; } state;
     struct Deadlines { Clock::time_point photo, widget; } deadlines;
 };
+int runSelfTest() {
+    const auto v1 = k4::parseSemver(k4::clientVersion(), false);
+    const auto v2 = k4::parseSemver("999.0.0", false);
+    if (!v1.valid || k4::compareSemver(v2, v1) <= 0) {
+        throw std::runtime_error("self-test semver check failed");
+    }
+    if (k4::sha256Hex("abc") != "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") {
+        throw std::runtime_error("self-test sha256 check failed");
+    }
+    if (k4::SCREEN_WIDTH != 600 || k4::SCREEN_HEIGHT != 800 || k4::CARD_INSET != 4) {
+        throw std::runtime_error("self-test geometry check failed");
+    }
+    return 0;
+}
 #ifdef K4_NETWORK
+bool isUpdateSourceConfigured() {
+    const char* src = std::getenv("K4_UPDATE_SOURCE");
+    if (src && k4::toLowerAscii(src) == "off") return false;
+    const char* endpoint = std::getenv("K4_ENDPOINT");
+    const char* repo = std::getenv("K4_GITHUB_REPO");
+    return (endpoint && *endpoint) || (repo && *repo);
+}
+bool isAutoUpdateEnabled() {
+    if (envEnabled("K4_E2E")) return false;
+    if (!isUpdateSourceConfigured()) return false;
+    const char* flag = std::getenv("K4_AUTO_UPDATE");
+    if (!flag || !*flag) return true;
+    return std::string(flag) == "1";
+}
+unsigned configuredUpdateIntervalSeconds() {
+    const unsigned minInterval = envEnabled("K4_TEST_HTTP") ? 1u : 60u;
+    const char* raw = std::getenv("K4_UPDATE_INTERVAL_SECONDS");
+    if (!raw || !*raw) return 21600u;
+    char* end = nullptr;
+    const unsigned long parsed = std::strtoul(raw, &end, 10);
+    if (end == raw || *end != '\0') return 21600u;
+    return std::max(minInterval, static_cast<unsigned>(parsed));
+}
+bool updateOnStartupEnabled() {
+    const char* flag = std::getenv("K4_UPDATE_ON_STARTUP");
+    if (!flag || !*flag) return true;
+    return std::string(flag) == "1";
+}
+struct UpdateJobResult {
+    bool ok = false;
+    bool available = false;
+    bool applied = false;
+    std::string version;
+    std::string error;
+};
+UpdateJobResult executeUpdateJob(const std::string& selfPath, const std::string& cachePath) {
+    UpdateJobResult out{};
+    try {
+        const auto opts = k4::UpdateOptions::fromEnvironment(selfPath, cachePath);
+        const k4::UpdateTransport transport(k4::UpdateTransportConfig::fromEnvironment(k4::clientVersion()));
+        const k4::UpdateManager manager;
+        const auto check = manager.checkUpdate(opts, transport);
+        if (!check.ok) {
+            out.error = check.error;
+            return out;
+        }
+        if (!check.available) {
+            out.ok = true;
+            return out;
+        }
+        const auto apply = manager.applyUpdate(opts, transport, check.manifest);
+        if (!apply.ok) {
+            out.error = apply.error;
+            return out;
+        }
+        out.ok = true;
+        out.available = true;
+        out.applied = true;
+        out.version = apply.installedVersion;
+        return out;
+    } catch (const std::exception& ex) {
+        out.error = ex.what();
+        return out;
+    }
+}
+int checkUpdateCli(const std::string& selfPath) {
+    const auto opts = k4::UpdateOptions::fromEnvironment(selfPath);
+    const k4::UpdateTransport transport(k4::UpdateTransportConfig::fromEnvironment(k4::clientVersion()));
+    const k4::UpdateManager manager;
+    const auto res = manager.checkUpdate(opts, transport);
+    if (!res.ok) throw std::runtime_error(res.error);
+    if (res.available) {
+        const char* sourceName = res.manifest.source == k4::UpdateSourceKind::GitHub ? "github" : "server";
+        std::cout << "update-available " << res.manifest.version << ' ' << sourceName << '\n';
+    } else {
+        std::cout << "up-to-date " << opts.currentVersion << '\n';
+    }
+    return 0;
+}
+int selfUpdateCli(const std::string& selfPath) {
+    const auto opts = k4::UpdateOptions::fromEnvironment(selfPath);
+    const k4::UpdateTransport transport(k4::UpdateTransportConfig::fromEnvironment(k4::clientVersion()));
+    const k4::UpdateManager manager;
+    const auto check = manager.checkUpdate(opts, transport);
+    if (!check.ok) throw std::runtime_error(check.error);
+    if (!check.available) {
+        std::cout << "up-to-date " << opts.currentVersion << '\n';
+        return 0;
+    }
+    const auto apply = manager.applyUpdate(opts, transport, check.manifest);
+    if (!apply.ok) throw std::runtime_error(apply.error);
+    std::cout << "updated " << apply.installedVersion << '\n';
+    return 0;
+}
 std::string appliedEvent(const k4::Bundle& bundle) {
     const auto tag = bundle.entityTag();
     const std::string revision = tag.substr(1, tag.size() - 2);
@@ -414,6 +546,37 @@ int syncOnly(const k4::Cache& cache) {
 }
 #endif
 int run(int count, char** arguments) {
+    const std::string selfPath = k4::resolveSelfExecutablePath();
+
+    if (count == 2 && std::strcmp(arguments[1], "--version") == 0) {
+        std::cout << "k4-kindler " << k4::clientVersion() << " (" << k4::buildArch() << ")\n";
+        return 0;
+    }
+    if (count == 2 && std::strcmp(arguments[1], "--self-test") == 0) {
+        return runSelfTest();
+    }
+    if ((count == 2 || count == 3) && std::strcmp(arguments[1], "--verify-startup") == 0) {
+        std::string err;
+        if (!k4::UpdateManager::verifyStartup(selfPath, count == 3 ? arguments[2] : "", &err)) {
+            throw std::runtime_error(err.empty() ? "startup verification failed" : err);
+        }
+        return 0;
+    }
+    if (count == 2 && std::strcmp(arguments[1], "--check-update") == 0) {
+#ifdef K4_NETWORK
+        return checkUpdateCli(selfPath);
+#else
+        throw std::runtime_error("network disabled in this build");
+#endif
+    }
+    if (count == 2 && (std::strcmp(arguments[1], "--self-update") == 0 ||
+                      std::strcmp(arguments[1], "--update") == 0)) {
+#ifdef K4_NETWORK
+        return selfUpdateCli(selfPath);
+#else
+        throw std::runtime_error("network disabled in this build");
+#endif
+    }
     if (count == 3 && std::strcmp(arguments[1], "--sync") == 0) {
 #ifdef K4_NETWORK
         return syncOnly(k4::Cache(arguments[2]));
@@ -421,124 +584,288 @@ int run(int count, char** arguments) {
         throw std::runtime_error("network disabled in this build");
 #endif
     }
-    if (count != 2) { std::cerr << "Uso: k4-kindler CACHE.bundle | --sync CACHE.bundle\n"; return 2; }
+    if (count != 2 || arguments[1][0] == '-') {
+        std::cerr << "Uso: k4-kindler CACHE.bundle | --sync CACHE.bundle | --version | --self-test | --verify-startup [CACHE.bundle] | --check-update | --self-update\n";
+        return 2;
+    }
+
+    const std::string cachePath = arguments[1];
+    const std::string statePath = selfPath + ".state";
+    auto bootState = k4::loadUpdateState(statePath);
+    bool pendingBootCommit = (bootState.status == k4::UpdateStatus::Pending);
+    if (pendingBootCommit) {
+        if (bootState.attempts >= 1) {
+            std::string rbErr;
+            if (k4::UpdateManager::rollbackFromBackup(selfPath, "crash-before-commit", &rbErr)) {
+                ::execv(selfPath.c_str(), arguments);
+            }
+            throw std::runtime_error("crash-before-commit rollback failed");
+        }
+        bootState.attempts = 1;
+        bootState.updatedAt = static_cast<std::int64_t>(std::time(nullptr));
+        k4::saveUpdateStateAtomic(statePath, bootState);
+    } else {
+        k4::UpdateManager::cleanupStaleArtifacts(selfPath);
+    }
+
     std::signal(SIGTERM, stop);
     std::signal(SIGINT, stop);
-    k4::Cache cache(arguments[1]);
+    k4::Cache cache(cachePath);
 #ifdef K4_NETWORK
     auto cached = initialBundle(cache);
     auto bundle = std::move(*cached);
 #else
     auto bundle = cache.load();
 #endif
-    Display display;
-    Input input;
-    Viewer viewer(bundle);
-    PowerPolicy power;
-    PowerGuard powerGuard;
-    RtcWakeScheduler rtcWake(RtcWakeScheduler::configuredSeconds());
-    power.sample();
-    bool online = false;
-    auto composeAndPresent = [&]() {
-        auto frame = bundle.compose(viewer.selection());
-        if (viewer.menuVisible()) {
-            k4::StatusOverlay status{};
-            status.batteryPercent = power.batteryPercent();
-            status.charging = power.isCharging();
-            status.online = online;
-            status.pageIndex = viewer.photoIndex();
-            status.pageCount = bundle.photos();
-            status.revision = bundle.revision();
-            frame.menuOverlay(status);
-        }
-        display.present(frame);
-    };
-    composeAndPresent();
+
+    bool reexecPending = false;
+    {
+        const bool headless = envEnabled("K4_HEADLESS");
+        std::unique_ptr<Display> display(new Display(headless));
+        std::unique_ptr<Input> input(new Input());
+        std::unique_ptr<PowerGuard> powerGuard(new PowerGuard(headless));
+        Viewer viewer(bundle);
+        PowerPolicy power;
+        RtcWakeScheduler rtcWake(RtcWakeScheduler::configuredSeconds());
+        power.sample();
+        bool online = false;
+        k4::MenuController menuController;
 #ifdef K4_NETWORK
-    struct SyncResult { k4::Bundle bundle; unsigned sent; bool ok; };
-    std::future<SyncResult> pending;
-    k4::EventJournal journal(std::string(arguments[1]) + ".events");
-    unsigned eventSequence = 0;
-    const auto applied = appliedEvent(bundle);
-    const auto appliedRecord = applied.substr(applied.find("[{") + 1, applied.rfind("}]") - applied.find("[{"));
-    try { journal.enqueue(appliedRecord); }
-    catch (const std::exception& error) { std::cerr << error.what() << '\n'; }
-    auto syncAt = Clock::now() + std::chrono::seconds(bundle.nextSyncSeconds());
+        const bool updateConfigured = isUpdateSourceConfigured() && !envEnabled("K4_E2E");
+        const bool autoUpdate = isAutoUpdateEnabled();
+        const bool autoReexec = (std::getenv("K4_UPDATE_AUTO_REEXEC") == nullptr ||
+                                 std::string(std::getenv("K4_UPDATE_AUTO_REEXEC")) != "0");
+#else
+        const bool updateConfigured = false;
 #endif
-    while (!stopping) {
-        const auto key = input.wait(1000);
-        if (key == Key::Exit) break;
-        if (key != Key::None) power.physicalInteraction();
-        if (viewer.advance(bundle, key)) {
-            if (viewer.menuVisible()) power.sample();
-            composeAndPresent();
+        auto composeAndPresent = [&]() {
+            auto frame = bundle.compose(viewer.selection());
+            if (viewer.menuVisible()) {
+                k4::StatusOverlay status{};
+                status.batteryPercent = power.batteryPercent();
+                status.charging = power.isCharging();
+                status.online = online;
+                status.pageIndex = viewer.photoIndex();
+                status.pageCount = bundle.photos();
+                status.revision = bundle.revision();
+                status.updateStatus = menuController.statusText();
+                frame.menuOverlay(status);
+            }
+            display->present(frame);
+        };
+        composeAndPresent();
+        if (pendingBootCommit) {
+            bootState.status = k4::UpdateStatus::Committed;
+            bootState.attempts = 0;
+            bootState.updatedAt = static_cast<std::int64_t>(std::time(nullptr));
+            bootState.lastError = "none";
+            k4::saveUpdateStateAtomic(statePath, bootState);
+            pendingBootCommit = false;
         }
 #ifdef K4_NETWORK
-        if (key == Key::Select) {
-            const auto widget = bundle.selectedWidget(viewer.selection());
-            if (widget) {
-                try { journal.enqueue(interactionEvent(bundle, widget, ++eventSequence)); }
+        enum class ActiveJob { None, BundleSync, UpdateCheck };
+        ActiveJob activeJob = ActiveJob::None;
+        bool manualUpdateQueued = false;
+        struct SyncResult { k4::Bundle bundle; unsigned sent; bool ok; };
+        std::future<SyncResult> pendingSync;
+        std::future<UpdateJobResult> pendingUpdate;
+        k4::EventJournal journal(cachePath + ".events");
+        unsigned eventSequence = 0;
+        const auto applied = appliedEvent(bundle);
+        const auto appliedRecord = applied.substr(applied.find("[{") + 1, applied.rfind("}]") - applied.find("[{"));
+        try { journal.enqueue(appliedRecord); }
+        catch (const std::exception& error) { std::cerr << error.what() << '\n'; }
+        auto syncAt = Clock::now() + std::chrono::seconds(bundle.nextSyncSeconds());
+        auto updateAt = updateOnStartupEnabled()
+            ? Clock::now()
+            : Clock::now() + std::chrono::seconds(configuredUpdateIntervalSeconds());
+
+        auto startBundleSync = [&]() {
+            PowerPolicy::setWifiEnabled(true);
+            activeJob = ActiveJob::BundleSync;
+            const auto tag = bundle.entityTag();
+            const auto telemetry = power.telemetry();
+            const auto events = journal.batch();
+            const auto sent = journal.count();
+            pendingSync = std::async(std::launch::async, [&cache, tag, telemetry, events, sent]() -> SyncResult {
+                const auto transport = k4::Transport();
+                const auto fresh = transport.synchronize(cache, tag);
+                if (fresh.entityTag() != tag) {
+                    try { transport.event(appliedEvent(fresh)); }
+                    catch (const std::exception& error) { std::cerr << error.what() << '\n'; }
+                }
+                try { transport.event(telemetryEvent(fresh, telemetry)); }
                 catch (const std::exception& error) { std::cerr << error.what() << '\n'; }
-            }
-        }
-        if (pending.valid() && pending.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
-            try {
-                auto fresh = pending.get();
-                online = fresh.ok;
-                journal.acknowledge(fresh.sent);
-                if (fresh.bundle.entityTag() != bundle.entityTag()) {
-                    bundle = std::move(fresh.bundle);
-                    viewer = Viewer(bundle);
-                    composeAndPresent();
-                } else if (viewer.menuVisible()) {
+                try {
+                    if (sent) transport.event(events);
+                    return SyncResult{fresh, sent, true};
+                } catch (const std::exception& error) {
+                    std::cerr << error.what() << '\n';
+                    return SyncResult{fresh, 0, true};
+                }
+            });
+        };
+
+        auto startUpdateCheck = [&]() {
+            PowerPolicy::setWifiEnabled(true);
+            activeJob = ActiveJob::UpdateCheck;
+            menuController.onUpdateStarted();
+            pendingUpdate = std::async(std::launch::async, [selfPath, cachePath]() -> UpdateJobResult {
+                return executeUpdateJob(selfPath, cachePath);
+            });
+        };
+#endif
+        while (!stopping) {
+            const auto key = input->wait(1000);
+            if (key == Key::Exit) break;
+            if (key != Key::None) power.physicalInteraction();
+#ifdef K4_NETWORK
+            if (viewer.menuVisible() && key == Key::Select) {
+                power.sample();
+                const bool inFlight = (activeJob == ActiveJob::UpdateCheck) || manualUpdateQueued;
+                const auto action = menuController.onKey(key, true, power.permitsNetwork(), inFlight);
+                if (action == k4::MenuAction::StartUpdate) {
+                    if (activeJob == ActiveJob::None) {
+                        startUpdateCheck();
+                    } else if (activeJob == ActiveJob::BundleSync) {
+                        manualUpdateQueued = true;
+                    }
+                }
+                composeAndPresent();
+            } else {
+                const bool wasMenu = viewer.menuVisible();
+                if (viewer.advance(bundle, key)) {
+                    if (!wasMenu && viewer.menuVisible()) {
+                        menuController.onMenuOpened(updateConfigured,
+                            activeJob == ActiveJob::UpdateCheck || manualUpdateQueued);
+                    } else if (wasMenu && !viewer.menuVisible()) {
+                        menuController.onMenuClosed();
+                    }
+                    if (viewer.menuVisible()) power.sample();
                     composeAndPresent();
                 }
-            }
-            catch (const std::exception& error) {
-                online = false;
-                std::cerr << error.what() << '\n';
-            }
-            PowerPolicy::setWifiEnabled(false);
-            syncAt = Clock::now() + std::chrono::seconds(bundle.nextSyncSeconds());
-            rtcWake.scheduleNextCycle(Clock::now());
-        }
-        if (!pending.valid() && Clock::now() >= syncAt && std::getenv("K4_ENDPOINT")) {
-            power.sample();
-            if (!power.permitsNetwork()) {
-                syncAt = Clock::now() + std::chrono::minutes(30);
-                rtcWake.scheduleNextCycle(Clock::now());
-            } else {
-                PowerPolicy::setWifiEnabled(true);
-                const auto tag = bundle.entityTag();
-                const auto telemetry = power.telemetry();
-                const auto events = journal.batch();
-                const auto sent = journal.count();
-                pending = std::async(std::launch::async, [&cache, tag, telemetry, events, sent]() -> SyncResult {
-                    const auto transport = k4::Transport();
-                    const auto fresh = transport.synchronize(cache, tag);
-                    if (fresh.entityTag() != tag) {
-                        try { transport.event(appliedEvent(fresh)); }
+                if (key == Key::Select) {
+                    const auto widget = bundle.selectedWidget(viewer.selection());
+                    if (widget) {
+                        try { journal.enqueue(interactionEvent(bundle, widget, ++eventSequence)); }
                         catch (const std::exception& error) { std::cerr << error.what() << '\n'; }
                     }
-                    try { transport.event(telemetryEvent(fresh, telemetry)); }
-                    catch (const std::exception& error) { std::cerr << error.what() << '\n'; }
-                    try {
-                        if (sent) transport.event(events);
-                        return SyncResult{fresh, sent, true};
-                    } catch (const std::exception& error) {
-                        std::cerr << error.what() << '\n';
-                        return SyncResult{fresh, 0, true};
+                }
+            }
+            if (activeJob == ActiveJob::BundleSync && pendingSync.valid() &&
+                pendingSync.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+                try {
+                    auto fresh = pendingSync.get();
+                    online = fresh.ok;
+                    journal.acknowledge(fresh.sent);
+                    if (fresh.bundle.entityTag() != bundle.entityTag()) {
+                        bundle = std::move(fresh.bundle);
+                        viewer = Viewer(bundle);
+                        composeAndPresent();
+                    } else if (viewer.menuVisible()) {
+                        composeAndPresent();
                     }
-                });
+                } catch (const std::exception& error) {
+                    online = false;
+                    std::cerr << error.what() << '\n';
+                }
+                activeJob = ActiveJob::None;
+                syncAt = Clock::now() + std::chrono::seconds(bundle.nextSyncSeconds());
+                rtcWake.scheduleNextCycle(Clock::now());
+                if (manualUpdateQueued) {
+                    manualUpdateQueued = false;
+                    power.sample();
+                    if (power.permitsNetwork()) {
+                        startUpdateCheck();
+                    } else {
+                        menuController.onLowBattery();
+                        PowerPolicy::setWifiEnabled(false);
+                        if (viewer.menuVisible()) composeAndPresent();
+                    }
+                } else {
+                    PowerPolicy::setWifiEnabled(false);
+                }
+            }
+            if (activeJob == ActiveJob::UpdateCheck && pendingUpdate.valid() &&
+                pendingUpdate.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+                const auto updateRes = pendingUpdate.get();
+                activeJob = ActiveJob::None;
+                PowerPolicy::setWifiEnabled(false);
+                updateAt = Clock::now() + std::chrono::seconds(configuredUpdateIntervalSeconds());
+                if (updateRes.applied) {
+                    online = true;
+                    menuController.onUpdateApplied(updateRes.version);
+                    if (viewer.menuVisible()) composeAndPresent();
+                    if (autoReexec) {
+                        std::string prepErr;
+                        if (k4::UpdateManager::preparePendingForReexec(
+                                selfPath, updateRes.version, k4::clientVersion(), &prepErr)) {
+                            reexecPending = true;
+                            break;
+                        }
+                    }
+                } else if (updateRes.ok && !updateRes.available) {
+                    online = true;
+                    menuController.onUpdateUpToDate();
+                    if (viewer.menuVisible()) composeAndPresent();
+                } else if (!updateRes.ok) {
+                    std::cerr << updateRes.error << '\n';
+                    menuController.onUpdateError();
+                    if (viewer.menuVisible()) composeAndPresent();
+                }
+            }
+            if (activeJob == ActiveJob::None && !manualUpdateQueued && autoUpdate && Clock::now() >= updateAt) {
+                power.sample();
+                if (!power.permitsNetwork()) {
+                    updateAt = Clock::now() + std::chrono::minutes(30);
+                } else {
+                    startUpdateCheck();
+                }
+            }
+            if (activeJob == ActiveJob::None && !manualUpdateQueued && Clock::now() >= syncAt && std::getenv("K4_ENDPOINT")) {
+                power.sample();
+                if (!power.permitsNetwork()) {
+                    syncAt = Clock::now() + std::chrono::minutes(30);
+                    rtcWake.scheduleNextCycle(Clock::now());
+                } else {
+                    startBundleSync();
+                }
+            }
+#else
+            const bool wasMenu = viewer.menuVisible();
+            if (viewer.advance(bundle, key)) {
+                if (!wasMenu && viewer.menuVisible()) {
+                    menuController.onMenuOpened(updateConfigured, false);
+                } else if (wasMenu && !viewer.menuVisible()) {
+                    menuController.onMenuClosed();
+                }
+                if (viewer.menuVisible()) power.sample();
+                composeAndPresent();
+            }
+#endif
+            if (rtcWake.pollAndCheckResume(Clock::now(), std::time(nullptr))) {
+                display->forceFullRefresh();
+                composeAndPresent();
             }
         }
-#endif
-        if (rtcWake.pollAndCheckResume(Clock::now(), std::time(nullptr))) {
-            display.forceFullRefresh();
-            composeAndPresent();
+#ifdef K4_NETWORK
+        if (pendingSync.valid()) {
+            try { pendingSync.get(); } catch (...) {}
         }
+        if (pendingUpdate.valid()) {
+            try { pendingUpdate.get(); } catch (...) {}
+        }
+#endif
+        PowerPolicy::setWifiEnabled(false);
+        display.reset();
+        input.reset();
+        powerGuard.reset();
     }
-    PowerPolicy::setWifiEnabled(false);
+
+    if (reexecPending) {
+        ::execv(selfPath.c_str(), arguments);
+        throw std::runtime_error("execv after update failed");
+    }
     return 0;
 }
 }

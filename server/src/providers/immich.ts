@@ -11,7 +11,10 @@ import { cardAnchor } from "../content.ts";
 import { OperationError, publishPhoto } from "../repository.ts";
 
 export const immichConfigSchema = z.object({
-  url: z.url(),
+  url: z.url().refine(value => {
+    const url = new URL(value);
+    return (url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password;
+  }, "URL do Immich deve usar HTTP ou HTTPS, sem credenciais"),
   apiKey: z.string().min(1).max(256),
   albumId: z.string().min(1).max(128).optional(),
   deviceId: z.uuid().optional(),
@@ -28,12 +31,13 @@ function normalizeBaseUrl(rawUrl: string): URL {
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     throw new OperationError(400, "URL do Immich deve usar HTTP ou HTTPS");
   }
+  if (parsed.username || parsed.password) throw new OperationError(400, "A URL do Immich não deve conter credenciais");
   return parsed;
 }
 
 async function fetchImmich(url: URL, init: RequestInit, action: string): Promise<Response> {
   try {
-    return await fetch(url, init);
+    return await fetch(url, { ...init, redirect: "error" });
   } catch (error) {
     const reason = error instanceof Error && error.name === "TimeoutError" ? "tempo esgotado" : "falha de rede";
     throw new OperationError(502, `Falha ao ${action} no Immich (${reason})`);

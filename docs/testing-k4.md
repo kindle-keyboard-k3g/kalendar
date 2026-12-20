@@ -11,7 +11,7 @@ Guia para iterar, implantar e testar o cliente Kindle 4 (`B023`, FW `4.1.4`) min
 | **0 — Unit / Core** | Host (`ctest` / HAL mockada) | Segundos | Lógica de domínio, estado, cache, layout/dirty rects, protocolo | Não |
 | **1 — Simulador visual em container** | Docker remoto `mc106475` (ou local) | Segundos | Container com terminal personalizado emulando a tela **600×800 / 16 tons de cinza** do Kindle para capturas e regressão visual de UI/UX | Não |
 | **2 — Emulação ARM** | `qemu-arm` (Docker `mc106475` / WSL2) | Segundos | Smoke test do binário cross-compilado (`kindle5`) e compatibilidade de ABI | Não |
-| **3 — E2E no `kindl4g`** | Kindle 4 real via SSH (`usbnet` / `dropbear`) | ~10–60 s | Renderização `/dev/fb0`, EPDC/ghosting, `/dev/input/event*`, ciclo de vida Kindlet/CVM, energia e retorno ao framework | Sim (plugado no USB, sem cliques manuais) |
+| **3 — E2E no `kindl4g`** | Kindle 4 real via SSH (`usbnet` / `dropbear`) | ~10–60 s | Renderização `/dev/fb0`, `/dev/input/event*`, launcher KUAL, CVM, leitura de energia e retorno ao framework | Sim (plugado no USB, sem cliques manuais) |
 
 ---
 
@@ -81,6 +81,19 @@ Scripts ficam versionados em `scripts/` e gravam saídas em `outputs/<script>/<Y
 ## Scripts disponíveis (`scripts/device/`)
 - `scripts/device/bind_rndis_driver.ps1` — vincula o driver oficial assinado da Microsoft (`C:\Windows\INF\rndiscmp.inf`, classe `Net`) ao `USB\VID_0525&PID_A4A2` caso o Windows volte a mapeá-lo como porta COM. Exige PowerShell elevado; log em `outputs/bind_rndis_driver/`.
 - `scripts/device/collect_k4_baseline.ps1` — coleta inventário read-only via `ssh kindl4g` (`uname`, `EGLIBC`, CPU, RAM, disco, `/dev/fb0`, `/dev/input/event*`, RTC, LIPC, bateria, jailbreak) e opcionalmente habilita `/mnt/us/usbnet/auto` (`-EnableAutoBoot`). Log em `outputs/collect_k4_baseline/`.
+- `scripts/device/Test-K4Device.ps1` — implanta os artefatos com verificação SHA-256 e substituição atômica quando necessário, executa o launcher KUAL com `K4_E2E=1` (pacote de demonstração e sem credenciais ou gestão de Wi-Fi), injeta teclas, captura o framebuffer e verifica o retorno do CVM, ausência de processos remanescentes e integridade dos livros/KUAL/KOReader. Salva `e2e.log`, `device-e2e.log`, `summary.json` e capturas em `outputs/e2e-k4/<data>/`.
+- `scripts/device/Capture-K4Screen.ps1 -KeyCode 102` — captura a interface nativa com `fbgrab`. Depois de confirmar visualmente que o k4 está selecionado, execute com `-KeyCode 194` para testar a abertura. Imagens em `.playwright-mcp/`, metadados em `outputs/kindlet-home/`.
+- `python scripts/device/Verify-DeviceSync.py --ssh-host kindl4g` — servidor e credencial sintéticos em SQLite temporário, túnel USB SSH privado, duas sincronizações do binário real, verificação do hash K4P1 e ingestão idempotente do evento `applied`. Relatório em `outputs/device-sync/`.
+
+## Verificação da Dashboard PWA
+
+- `python scripts/simulator/Verify-Pwa.py` com Python Playwright e Chromium instalados. Cria servidor, família e SQLite temporários, testa login, criação de balão, foto, offline e logout mobile, e mede largura e contraste em `1440×900` e `390×844`. Relatório em `outputs/pwa-verify/` e capturas em `.playwright-mcp/`.
+- A sessão aberta conserva seus dados em memória no modo offline. O service worker armazena apenas recursos públicos e elimina caches privados de versões anteriores. Ao reabrir sem rede, o painel solicita conexão para verificar a sessão.
+
+## Limites da homologação
+
+- O runner valida o executável e o launcher shell no Kindle. Para abrir o Kindlet pela biblioteca, configure `K4_KEYSTORE_PATH` e `K4_KEYSTORE_PASS` com a keystore de desenvolvimento reconhecida pelo aparelho e disponibilize a biblioteca frontend do Kindlet Jailbreak com `K4_KINDLET_JAILBREAK_JAR` (ou o arquivo local KUAL KDK 1.0). O script usa as assinaturas `dntest`, `ditest` e `dktest` quando disponíveis. Veja o [guia de uso e build](specs/kindle-client/usage.md).
+- Capturas de `/dev/fb0` validam a composição digital; a inspeção física da atualização do painel e autonomia em bateria exigem observação e medição com o cabo desconectado.
 
 ## Pendências de mapeamento no `kindl4g`
 - Confirmar `wakealarm` em `rtc1` (`pmic_rtc.1`) e mecanismo de suspensão do `powerd`.

@@ -11,14 +11,20 @@ const TILE_SPECS = {
   "1x1": { width: 136, height: 136, defaultType: "weather" },
   "2x1": { width: 280, height: 136, defaultType: "agenda" },
   "2x2": { width: 236, height: 212, defaultType: "birthday" },
-  "2x4": { width: 208, height: 384, defaultType: "weekend" }
+  "2x4": { width: 208, height: 384, defaultType: "weekend" },
+  notice: { width: 552, height: 164, defaultType: "notice" },
+  list: { width: 248, height: 208, defaultType: "list" },
+  agent: { width: 248, height: 208, defaultType: "agent" }
 };
 const TYPE_TO_TILE = {
   weather: "1x1",
   agenda: "2x1",
   birthday: "2x2",
   weekend: "2x4",
-  week: "2x4"
+  week: "2x4",
+  notice: "notice",
+  list: "list",
+  agent: "agent"
 };
 const TYPE_LABELS = {
   agenda: "Agenda",
@@ -67,6 +73,8 @@ const state = {
   selectedFamilyId: "",
   deviceState: null,
   providers: [],
+  googlePickerSessions: new Map(),
+  offline: false,
   activeTab: "editor",
   previewPhotoIndex: 0,
   previewWidgetId: null,
@@ -123,21 +131,26 @@ function hideBanner() {
 }
 
 function setOfflineMode(offline) {
+  state.offline = offline;
   el("offline-banner").classList.toggle("hidden", !offline);
 }
 
 async function apiJson(url, options = {}) {
+  if (state.offline && options.method && options.method !== "GET") {
+    throw new Error("Sem conexão. Alterações estão indisponíveis no modo offline.");
+  }
   const response = await fetch(url, {
     credentials: "same-origin",
+    cache: "no-store",
     ...options,
     headers: {
       ...(options.body && typeof options.body === "string" ? { "Content-Type": "application/json" } : {}),
       ...(options.headers || {})
     }
-  });
-  if (response.headers.get("X-K4-Offline") === "1") {
+  }).catch(error => {
     setOfflineMode(true);
-  }
+    throw error;
+  });
   if (response.status === 401) {
     showUnauth();
     throw new Error("Sessão expirada. Entre novamente.");
@@ -146,7 +159,9 @@ async function apiJson(url, options = {}) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     if (response.status === 503 && data.offline) setOfflineMode(true);
-    throw new Error(data.error || "Não foi possível concluir a solicitação.");
+    const error = new Error(data.error || "Não foi possível concluir a solicitação.");
+    error.status = response.status;
+    throw error;
   }
   return data;
 }
@@ -155,8 +170,15 @@ function showUnauth() {
   el("boot-view").classList.remove("hidden");
   el("boot-loading").classList.add("hidden");
   el("boot-unauth").classList.remove("hidden");
+  el("boot-offline").classList.add("hidden");
   el("app-shell").classList.add("hidden");
   el("mobile-nav").classList.add("hidden");
+}
+
+function showOfflineBoot() {
+  el("boot-loading").classList.add("hidden");
+  el("boot-unauth").classList.add("hidden");
+  el("boot-offline").classList.remove("hidden");
 }
 
 function showAppShell() {
@@ -492,6 +514,79 @@ function renderPhotos() {
   });
 }
 
+function renderGoogleProvider(card, provider) {
+  if (!provider.configured) return;
+  const isPhotos = provider.kind === "google_photos";
+  const sessionKey = state.selectedFamilyId + ":" + state.selectedDeviceId;
+  const actions = document.createElement("div");
+  actions.className = "item-row-actions";
+  const linkButton = document.createElement("button");
+  linkButton.type = "button";
+  linkButton.className = "btn btn-secondary btn-sm";
+  linkButton.textContent = "Autorizar Google";
+  linkButton.addEventListener("click", async () => {
+    try {
+      const callbackURL = location.origin + "/#photos";
+      const result = await apiJson("/api/auth/link-social", {
+        method: "POST",
+        body: JSON.stringify({ provider: "google", callbackURL, errorCallbackURL: callbackURL,
+          disableRedirect: true, scopes: [isPhotos
+            ? "https://www.googleapis.com/auth/photospicker.mediaitems.readonly"
+            : "https://www.googleapis.com/auth/calendar.events.readonly"] })
+      });
+      if (!result.url) throw new Error("Não foi possível iniciar a autorização Google.");
+      location.assign(result.url);
+    } catch (err) {
+      showBanner(err.message);
+    }
+  });
+  const syncButton = document.createElement("button");
+  syncButton.type = "button";
+  syncButton.className = "btn btn-primary btn-sm";
+  syncButton.disabled = isPhotos && !state.selectedDeviceId;
+  const pickerLink = document.createElement("a");
+  pickerLink.className = "btn btn-secondary btn-sm hidden";
+  pickerLink.target = "_blank";
+  pickerLink.rel = "noopener noreferrer";
+  pickerLink.textContent = "Selecionar fotos no Google";
+  function updatePickerLink() {
+    const session = state.googlePickerSessions.get(sessionKey);
+    syncButton.textContent = isPhotos ? (session ? "Importar seleção" : "Preparar seleção") : "Sincronizar agora";
+    pickerLink.classList.toggle("hidden", !session?.pickerUri);
+    if (session?.pickerUri) pickerLink.href = session.pickerUri;
+  }
+  updatePickerLink();
+  syncButton.addEventListener("click", async () => {
+    syncButton.disabled = true;
+    try {
+      const session = state.googlePickerSessions.get(sessionKey);
+      const result = await apiJson("/v1/admin/families/" + encodeURIComponent(state.selectedFamilyId) + "/providers/" + provider.kind + "/sync", {
+        method: "POST",
+        body: JSON.stringify({ deviceId: state.selectedDeviceId || undefined, sessionId: session?.sessionId })
+      });
+      if (isPhotos && result.sessionId && !result.synced) {
+        state.googlePickerSessions.set(sessionKey, { sessionId: result.sessionId, pickerUri: result.pickerUri || session?.pickerUri });
+      }
+      if (result.synced) {
+        state.googlePickerSessions.delete(sessionKey);
+        await loadDeviceState();
+      }
+      updatePickerLink();
+      showBanner(result.message, result.synced ? "ok" : "warn");
+    } catch (err) {
+      if (isPhotos && err.status === 404) {
+        state.googlePickerSessions.delete(sessionKey);
+        updatePickerLink();
+      }
+      showBanner(err.message);
+    } finally {
+      syncButton.disabled = false;
+    }
+  });
+  actions.append(linkButton, syncButton, pickerLink);
+  card.appendChild(actions);
+}
+
 function renderProviders() {
   const container = el("providers-list");
   container.innerHTML = "";
@@ -527,24 +622,7 @@ function renderProviders() {
     const fields = {};
 
     if (provider.kind === "google_calendar" || provider.kind === "google_photos") {
-      if (provider.configured) {
-        const syncBtn = document.createElement("button");
-        syncBtn.type = "button";
-        syncBtn.className = "btn btn-primary btn-sm";
-        syncBtn.textContent = "Verificar sessão OAuth";
-        syncBtn.addEventListener("click", async () => {
-          try {
-            const res = await apiJson("/v1/admin/families/" + encodeURIComponent(state.selectedFamilyId) + "/providers/" + provider.kind + "/sync", {
-              method: "POST",
-              body: JSON.stringify({})
-            });
-            showBanner(res.message || "Status atualizado.", "ok");
-          } catch (err) {
-            showBanner(err.message);
-          }
-        });
-        card.appendChild(syncBtn);
-      }
+      renderGoogleProvider(card, provider);
       container.appendChild(card);
       return;
     }
@@ -803,6 +881,9 @@ function renderDevicesAndFamily() {
     const tdSeen = document.createElement("td");
     tdSeen.className = "tabular";
     tdSeen.textContent = formatEpoch(d.lastSeen);
+    tdBat.dataset.label = "Bateria";
+    tdRev.dataset.label = "Revisão (aplic. / atual)";
+    tdSeen.dataset.label = "Último contato";
 
     const tdActions = document.createElement("td");
     tdActions.style.display = "flex";
@@ -971,10 +1052,16 @@ function wireEvents() {
     await Promise.all([loadDeviceState(), loadProviders()]);
   });
 
-  el("logout-btn").addEventListener("click", async () => {
-    await fetch("/api/auth/sign-out", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
-    location.assign("/login");
-  });
+  async function signOut() {
+    try {
+      await apiJson("/api/auth/sign-out", { method: "POST", body: "{}" });
+      location.replace("/login");
+    } catch (err) {
+      showBanner(err.message);
+    }
+  }
+  el("logout-btn").addEventListener("click", signOut);
+  el("mobile-logout-btn").addEventListener("click", signOut);
 
   el("mode-card-btn").addEventListener("click", () => {
     state.previewDetail = false;
@@ -998,7 +1085,7 @@ function wireEvents() {
     btn.addEventListener("click", () => {
       const tile = btn.getAttribute("data-tile");
       updateTileReadout(tile);
-      if (!el("widget-id").value && TILE_SPECS[tile]) {
+      if (TYPE_TO_TILE[el("widget-type").value] !== tile && TILE_SPECS[tile]) {
         el("widget-type").value = TILE_SPECS[tile].defaultType;
       }
     });
@@ -1221,7 +1308,7 @@ function wireEvents() {
   window.addEventListener("offline", () => setOfflineMode(true));
   window.addEventListener("online", () => {
     setOfflineMode(false);
-    refreshAll().catch(() => {});
+    refreshAll().then(showAppShell).catch(err => showBanner(err.message));
   });
 }
 
@@ -1238,7 +1325,8 @@ async function init() {
     await refreshAll();
     showAppShell();
   } catch {
-    showUnauth();
+    if (state.offline) showOfflineBoot();
+    else showUnauth();
   }
 }
 

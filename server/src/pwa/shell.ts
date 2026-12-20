@@ -58,6 +58,11 @@ export const PWA_SHELL_HTML = `<!doctype html>
           <a href="/login" class="btn btn-primary">${ICONS.login} Entrar na conta</a>
         </div>
       </div>
+      <div id="boot-offline" class="hidden" role="status">
+        <h1>Sem conexão</h1>
+        <p class="muted">Conecte-se à rede para verificar a sessão e carregar os dados da família.</p>
+        <a href="/" class="btn btn-primary">Tentar novamente</a>
+      </div>
     </section>
   </div>
 
@@ -454,6 +459,7 @@ export const PWA_SHELL_HTML = `<!doctype html>
                 <span id="members-count-badge" class="badge tabular">0 pessoas</span>
               </div>
               <ul id="members-list" class="item-list"></ul>
+              <button type="button" id="mobile-logout-btn" class="mobile-account btn btn-secondary">${ICONS.logout} Sair da conta</button>
             </article>
           </div>
 

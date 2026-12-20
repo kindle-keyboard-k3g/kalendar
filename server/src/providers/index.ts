@@ -11,9 +11,9 @@ import type { Config } from "../config.ts";
 import { OperationError } from "../repository.ts";
 import { syncLocalPhotos } from "./local-photos.ts";
 import { syncIcsCalendar } from "./ics-calendar.ts";
-import { syncImmich } from "./immich.ts";
+import { publicImmichConfig, saveImmichConfig, syncStoredImmich } from "./immich-storage.ts";
 import { syncSmartThings } from "./smartthings.ts";
-import { getGoogleProviderStatus, syncGoogleProvider } from "./google.ts";
+import { getGoogleProviderStatus, syncGoogleProvider, type GoogleSyncContext } from "./google.ts";
 
 export const PROVIDER_KINDS = [
   "local_photos",
@@ -44,10 +44,7 @@ function parseConfigJson(raw: string): Record<string, unknown> {
 }
 
 function sanitizeConfigForClient(kind: ProviderKind, raw: Record<string, unknown>): Record<string, unknown> {
-  if (kind === "immich" && typeof raw.apiKey === "string" && raw.apiKey.length > 0) {
-    const { apiKey: _secret, ...rest } = raw;
-    return { ...rest, apiKeyConfigured: true };
-  }
+  if (kind === "google_calendar" || kind === "google_photos") return {};
   return raw;
 }
 
@@ -96,7 +93,7 @@ export async function listFamilyProviders(database: PrismaClient, config: Config
   const rows = await database.providerConfig.findMany({ where: { familyId } });
   const rowMap = new Map(rows.map(row => [row.kind, row]));
 
-  return PROVIDER_KINDS.map(kind => {
+  return Promise.all(PROVIDER_KINDS.map(async kind => {
     const row = rowMap.get(kind);
     const parsedConfig = row ? parseConfigJson(row.configJson) : {};
     const descriptor = providerDescriptor(config, kind);
@@ -107,13 +104,14 @@ export async function listFamilyProviders(database: PrismaClient, config: Config
       configured: descriptor.configured,
       note: descriptor.note,
       updatedAt: row?.updatedAt ?? 0,
-      config: sanitizeConfigForClient(kind, parsedConfig)
+      config: kind === "immich" ? await publicImmichConfig(config, familyId, parsedConfig) : sanitizeConfigForClient(kind, parsedConfig)
     };
-  });
+  }));
 }
 
 export async function upsertFamilyProvider(
   database: PrismaClient,
+  config: Config,
   familyId: string,
   rawKind: string,
   rawInput: unknown
@@ -125,12 +123,11 @@ export async function upsertFamilyProvider(
     where: { familyId_kind: { familyId, kind } }
   });
   const existingConfig = existing ? parseConfigJson(existing.configJson) : {};
-  const mergedConfig: Record<string, unknown> = { ...input.config };
-
-  // Preserve stored Immich API key when client submits update without re-sending secret
-  if (kind === "immich" && !mergedConfig.apiKey && typeof existingConfig.apiKey === "string") {
-    mergedConfig.apiKey = existingConfig.apiKey;
+  if (kind === "immich") {
+    return saveImmichConfig(database, config, familyId, existing, existingConfig, input.enabled, input.config);
   }
+  const mergedConfig: Record<string, unknown> = kind === "google_calendar" || kind === "google_photos"
+    ? {} : { ...input.config };
 
   const updatedAt = Math.floor(Date.now() / 1000);
   const saved = await database.providerConfig.upsert({
@@ -162,7 +159,8 @@ export async function syncFamilyProvider(
   config: Config,
   familyId: string,
   rawKind: string,
-  overridePayload?: Record<string, unknown>
+  overridePayload?: Record<string, unknown>,
+  googleContext?: GoogleSyncContext
 ) {
   const kind = providerKindSchema.parse(rawKind);
   const stored = await database.providerConfig.findUnique({
@@ -178,12 +176,12 @@ export async function syncFamilyProvider(
       case "ics_calendar":
         return await syncIcsCalendar(database, familyId, merged);
       case "immich":
-        return await syncImmich(database, familyId, merged);
+        return await syncStoredImmich(database, config, familyId, stored, storedConfig, overridePayload);
       case "smartthings":
         return await syncSmartThings(database, familyId, storedConfig, overridePayload);
       case "google_calendar":
       case "google_photos":
-        return await syncGoogleProvider(config, kind);
+        return await syncGoogleProvider(database, config, familyId, kind, merged, googleContext);
     }
   } catch (error) {
     if (error instanceof OperationError) throw error;

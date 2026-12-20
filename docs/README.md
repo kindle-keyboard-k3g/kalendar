@@ -10,11 +10,11 @@ Ponto central de navegação de `docs/`. Todo documento do repositório deve ser
 
 ## Specs — Spec-Driven Development (`docs/specs/`)
 - [specs/README.md](specs/README.md) — índice de specs e status (`draft`/`approved`/`implemented`/`superseded`).
-  - [specs/device-sync/spec.md](specs/device-sync/spec.md) · [plan.md](specs/device-sync/plan.md) — contrato binário `K4P1` e eventos idempotentes (`approved`).
-  - [specs/server/spec.md](specs/server/spec.md) · [plan.md](specs/server/plan.md) — servidor TypeScript, Prisma SQLite WAL, MCP, renderização Liquid Glass, APIs `/v1/admin/*` e provedores (`approved`).
-  - [specs/dashboard-pwa/spec.md](specs/dashboard-pwa/spec.md) · [plan.md](specs/dashboard-pwa/plan.md) — Dashboard PWA *Operate*, `/login`, `/consent` e editor visual `600×800` (`approved`).
-  - [specs/kindle-client/spec.md](specs/kindle-client/spec.md) · [plan.md](specs/kindle-client/plan.md) · [usage.md](specs/kindle-client/usage.md) — cliente nativo C++ e HAL K4B/K3 (`approved`).
-  - [specs/kindlet-cpp-wrapper/spec.md](specs/kindlet-cpp-wrapper/spec.md) · [plan.md](specs/kindlet-cpp-wrapper/plan.md) — wrapper Kindlet (J2ME / KDK 1.0) e fallback KUAL (`approved`).
+  - [specs/device-sync/spec.md](specs/device-sync/spec.md) · [plan.md](specs/device-sync/plan.md) — contrato binário `K4P1` e eventos idempotentes (`implemented`).
+  - [specs/server/spec.md](specs/server/spec.md) · [plan.md](specs/server/plan.md) — servidor TypeScript, Prisma SQLite WAL, MCP, renderização Liquid Glass, APIs `/v1/admin/*` e provedores (`implemented`).
+  - [specs/dashboard-pwa/spec.md](specs/dashboard-pwa/spec.md) · [plan.md](specs/dashboard-pwa/plan.md) — Dashboard PWA *Operate*, `/login`, `/consent` e editor visual `600×800` (`implemented`).
+  - [specs/kindle-client/spec.md](specs/kindle-client/spec.md) · [plan.md](specs/kindle-client/plan.md) · [usage.md](specs/kindle-client/usage.md) — cliente nativo C++ e HAL K4B/K3 (`implemented`).
+  - [specs/kindlet-cpp-wrapper/spec.md](specs/kindlet-cpp-wrapper/spec.md) · [plan.md](specs/kindlet-cpp-wrapper/plan.md) — wrapper Kindlet (J2ME / KDK 1.0) e fallback KUAL (`implemented`).
 
 ## ADRs (`docs/adr/`)
 - [adr/0001-kindlet-native-bridge.md](adr/0001-kindlet-native-bridge.md) — decisão aceita: subprocesso nativo (`Runtime.exec` + redirecionamento de stdio para logs) + fallback co-empacotado via KUAL (`accepted`).

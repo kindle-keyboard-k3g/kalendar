@@ -8,11 +8,19 @@ WORKDIR /build
 COPY wrapper-kindlet/stubs /build/stubs
 COPY wrapper-kindlet/src /build/src
 COPY wrapper-kindlet/res /build/res
+COPY sdk /build/sdk
 RUN mkdir -p /build/stubs-classes /build/classes /out \
     && find /build/stubs -name '*.java' > /tmp/stubs.list \
-    && javac -source 1.4 -target 1.4 -d /build/stubs-classes @/tmp/stubs.list \
+    && if [ -f /build/sdk/Kindlet-1.3.jar ]; then \
+        cp=/build/sdk/Kindlet-1.3.jar:/build/sdk/basis.jar; \
+       else \
+        javac -source 1.4 -target 1.4 -d /build/stubs-classes @/tmp/stubs.list && cp=/build/stubs-classes; \
+       fi \
     && find /build/src -name '*.java' > /tmp/src.list \
-    && javac -source 1.4 -target 1.4 -classpath /build/stubs-classes -d /build/classes @/tmp/src.list \
+    && javac -source 1.4 -target 1.4 -classpath "$cp:/build/sdk/jailbreak.jar" -d /build/classes @/tmp/src.list \
+    && cd /build/classes \
+    && jar tf /build/sdk/jailbreak.jar | grep '^ixtab/jailbreak/Jailbreak.*\.class$' > /tmp/jailbreak.list \
+    && xargs jar xf /build/sdk/jailbreak.jar < /tmp/jailbreak.list \
     && javap -v -cp /build/classes org.k4.kindlet.K4Kindlet | grep 'major version: 48' \
     && jar cfm /out/k4-unsigned.jar /build/res/MANIFEST.MF -C /build/classes .
 ENTRYPOINT ["/bin/sh"]

@@ -92,6 +92,7 @@ model ContentWidget {
   validFrom  Int     @default(0)
   validUntil Int     @default(0)
   anchor     String  @default("auto")
+  source     String  @default("")
 
   @@index([deviceId, page])
 }
@@ -320,4 +321,18 @@ model OauthConsent {
 model OauthClientAssertion {
   id        String   @id
   expiresAt DateTime
+}
+
+model ClientRelease {
+  id          String   @id @default(uuid())
+  arch        String
+  version     String
+  sha256      String
+  size        Int
+  binary      Bytes
+  notes       String   @default("")
+  publishedAt DateTime @default(now())
+
+  @@unique([arch, version])
+  @@index([arch])
 }

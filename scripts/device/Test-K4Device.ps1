@@ -5,7 +5,7 @@
 .DESCRIPTION
     Performs fail-fast pre-checks (SSH, battery >= 20%, charging, Wi-Fi state, >= 100 MB free,
     and /mnt/us/documents + KOReader snapshot), deploys verified ARM binaries and demo bundle via
-    scp with SHA-256 verification, pauses cvm reversibly, runs k4-kindler, injects real Linux
+    scp with SHA-256 verification, runs the KUAL launcher and k4-kindler, injects real Linux
     input_event key presses (OK=194, Right=106, Menu=139, Home=102), captures /dev/fb0 raw dumps,
     restores cvm and powerd state in try/finally + remote trap, converts raw dumps to 600x800
     16-level grayscale PNGs, verifies zero changes to books/KUAL/KOReader, and writes logs and
@@ -333,14 +333,9 @@ echo "CVM_COUNT=$(ps | grep -e ' cvm$' -e ' cvm ' | grep -v grep | wc -l)"
 
     foreach ($item in $deployItems) {
         $localSha = Get-LocalSha256 -Path $item.Local
-        & scp -o BatchMode=yes -q $item.Local "${SshHost}:$($item.Remote)"
-        if ($LASTEXITCODE -ne 0) {
-            throw "scp failed for $($item.Local) -> $($item.Remote)"
-        }
-        $chmod = if ($item.Exec) { "chmod +x '$($item.Remote)' && " } else { "" }
         $hashCmd = @"
 export PATH="`$PATH:/mnt/us/usbnet/bin"
-${chmod}if command -v sha256sum >/dev/null 2>&1; then
+if command -v sha256sum >/dev/null 2>&1; then
     sha256sum '$($item.Remote)' | awk '{print tolower(`$1)}'
 elif [ -x /mnt/us/usbnet/bin/openssl ]; then
     /mnt/us/usbnet/bin/openssl dgst -sha256 '$($item.Remote)' | awk '{print tolower(`$NF)}'
@@ -348,6 +343,24 @@ else
     /usr/bin/openssl dgst -sha256 '$($item.Remote)' | awk '{print tolower(`$NF)}'
 fi
 "@
+        $existing = Invoke-K4Ssh -Command $hashCmd -AllowFailure
+        if ($existing.ExitCode -ne 0 -or $existing.Output.Trim().ToLowerInvariant() -ne $localSha) {
+            $stagedRemote = "$($item.Remote).k4-deploy-$Timestamp"
+            try {
+                & scp -o BatchMode=yes -q $item.Local "${SshHost}:$stagedRemote"
+                if ($LASTEXITCODE -ne 0) { throw "scp failed for $($item.Local) -> $stagedRemote" }
+                $stagedHashCmd = $hashCmd.Replace("'$($item.Remote)'", "'$stagedRemote'")
+                $stagedSha = (Invoke-K4Ssh -Command $stagedHashCmd).Output.Trim().ToLowerInvariant()
+                if ($stagedSha -ne $localSha) { throw "Staged SHA-256 mismatch for $($item.Remote)" }
+                $chmod = if ($item.Exec) { "chmod +x '$stagedRemote' && " } else { "" }
+                Invoke-K4Ssh -Command "${chmod}mv '$stagedRemote' '$($item.Remote)'" | Out-Null
+            }
+            finally {
+                Invoke-K4Ssh -Command "rm -f '$stagedRemote'" -AllowFailure | Out-Null
+            }
+        } elseif ($item.Exec) {
+            Invoke-K4Ssh -Command "chmod +x '$($item.Remote)'" | Out-Null
+        }
         $remoteSha = (Invoke-K4Ssh -Command $hashCmd).Output.Trim().ToLowerInvariant()
         if ($remoteSha -ne $localSha) {
             throw "SHA-256 mismatch for $($item.Remote): local=$localSha remote=$remoteSha"
@@ -361,24 +374,26 @@ fi
     }
 
     # 4. Controlled execution + input injection + /dev/fb0 capture
-    Write-StepLog "Step 4: Executing k4-kindler on $SshHost with real input injection and /dev/fb0 capture..."
+    Write-StepLog "Step 4: Executing the KUAL launcher on $SshHost with real input injection and /dev/fb0 capture..."
     $remoteExec = @'
 set -e
 export PATH="$PATH:/mnt/us/usbnet/bin:/mnt/us/usbnet/sbin"
 unset K4_MANAGE_WIFI
 K4_PID=""
-CVM_PAUSED=0
+RUNNER_PID=""
 
 cleanup() {
     trap - EXIT INT TERM
+    if [ -n "$RUNNER_PID" ] && kill -0 "$RUNNER_PID" 2>/dev/null; then
+        kill -TERM "$RUNNER_PID" 2>/dev/null || true
+        sleep 1
+    fi
     if [ -n "$K4_PID" ] && kill -0 "$K4_PID" 2>/dev/null; then
         kill -TERM "$K4_PID" 2>/dev/null || true
         sleep 1
         kill -KILL "$K4_PID" 2>/dev/null || true
     fi
-    if [ "$CVM_PAUSED" -eq 1 ]; then
-        killall -CONT cvm >/dev/null 2>&1 || true
-    fi
+    killall -CONT cvm >/dev/null 2>&1 || true
     lipc-set-prop com.lab126.powerd preventScreenSaver 0 >/dev/null 2>&1 || true
     if [ -w /proc/keypad ]; then
         echo 'send 139' > /proc/keypad 2>/dev/null || true
@@ -391,13 +406,11 @@ trap cleanup EXIT INT TERM
 rm -f /tmp/fb_initial.raw /tmp/fb_detail.raw /tmp/fb_photo2.raw /tmp/fb_menu.raw
 : > /mnt/us/k4/logs/e2e.log
 
-killall -STOP cvm
-CVM_PAUSED=1
-
-/mnt/us/k4/bin/k4-kindler /mnt/us/k4/cache/demo.bundle </dev/null >/mnt/us/k4/logs/e2e.log 2>&1 &
-K4_PID=$!
+K4_E2E=1 K4_STOP_CVM=1 /mnt/us/extensions/k4/run-k4.sh --kual </dev/null >/dev/null 2>&1 &
+RUNNER_PID=$!
 
 sleep 2
+K4_PID=$(pidof k4-kindler)
 kill -0 "$K4_PID"
 dd if=/dev/fb0 of=/tmp/fb_initial.raw bs=600 count=800 >/dev/null 2>&1
 
@@ -441,10 +454,19 @@ if [ "$EXITED" -ne 1 ]; then
     echo "ERROR: k4-kindler did not exit after Home (102)" >&2
     exit 1
 fi
-wait "$K4_PID"
+wait "$RUNNER_PID"
 RC=$?
 K4_PID=""
+RUNNER_PID=""
 echo "K4_EXIT_CODE=$RC"
+
+grep -q 'k4 wrapper exited cleanly' /mnt/us/k4/logs/e2e.log
+CVM_PID=$(pidof cvm)
+if grep -q '^State:[[:space:]]*T' "/proc/$CVM_PID/status"; then
+    echo "ERROR: launcher left cvm paused" >&2
+    exit 1
+fi
+echo "KUAL_LAUNCHER_RESTORED=1"
 
 ZOMBIES=$(ps | grep k4-kindler | grep -v grep | wc -l)
 echo "K4_REMAINING_PROCS=$ZOMBIES"

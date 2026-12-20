@@ -40,7 +40,7 @@ const cardSizes = {
   agent: { width: 248, height: 208 }
 } as const;
 
-type WidgetWithAnchor = ContentWidget & { anchor?: string | null };
+type WidgetWithAnchor = Omit<ContentWidget, "source"> & { anchor?: string | null };
 type PhotoWithAnchor = Photo & { anchor?: string | null };
 type DeviceSnapshot = Device & { widgets: WidgetWithAnchor[]; photos: PhotoWithAnchor[] };
 

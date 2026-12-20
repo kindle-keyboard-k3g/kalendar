@@ -148,8 +148,13 @@ const Glyph& findGlyph(std::uint32_t codepoint) {
     }
     return GLYPHS[0];
 }
-void drawText(Bytes& pixels, int left, int top, const std::string& text, int scale, std::uint8_t ink) {
-    const auto codepoints = decodeUtf8(text);
+bool hasGlyph(std::uint32_t codepoint) {
+    for (const auto& glyph : GLYPHS) {
+        if (glyph.codepoint == codepoint) return true;
+    }
+    return false;
+}
+void drawCodepoints(Bytes& pixels, int left, int top, const std::vector<std::uint32_t>& codepoints, int scale, std::uint8_t ink) {
     const int advance = 6 * scale;
     for (std::size_t i = 0; i < codepoints.size(); ++i) {
         const auto& glyph = findGlyph(codepoints[i]);
@@ -168,6 +173,9 @@ void drawText(Bytes& pixels, int left, int top, const std::string& text, int sca
             }
         }
     }
+}
+void drawText(Bytes& pixels, int left, int top, const std::string& text, int scale, std::uint8_t ink) {
+    drawCodepoints(pixels, left, top, decodeUtf8(text), scale, ink);
 }
 void drawFrostedPill(Bytes& pixels, int left, int top, int width, int height, int radius) {
     const Bytes snapshot = pixels;
@@ -299,12 +307,25 @@ void Frame::menuOverlay(const StatusOverlay& status) {
         pixels[dividerY * SCREEN_WIDTH + px] = 85;
     }
 
-    const std::string lineOne = "\xE2\x86\x91\xE2\x86\x93 Bal\xC3\xB5" "es \xC2\xB7 \xE2\x86\x90\xE2\x86\x92 Fotos \xC2\xB7 OK Detalhe";
-    const std::string lineTwo = "Z Zoom \xC2\xB7 Menu Fechar \xC2\xB7 Home Sair";
-    const int lineOneW = static_cast<int>(decodeUtf8(lineOne).size()) * 12 - 2;
-    const int lineTwoW = static_cast<int>(decodeUtf8(lineTwo).size()) * 12 - 2;
-    drawText(pixels, barLeft + std::max(12, (barWidth - lineOneW) / 2), barTop + 44, lineOne, 2, 0);
-    drawText(pixels, barLeft + std::max(12, (barWidth - lineTwoW) / 2), barTop + 66, lineTwo, 2, 0);
+    if (status.updateStatus.empty()) {
+        const std::string lineOne = "\xE2\x86\x91\xE2\x86\x93 Bal\xC3\xB5" "es \xC2\xB7 \xE2\x86\x90\xE2\x86\x92 Fotos \xC2\xB7 OK Detalhe";
+        const std::string lineTwo = "Z Zoom \xC2\xB7 Menu Fechar \xC2\xB7 Home Sair";
+        const int lineOneW = static_cast<int>(decodeUtf8(lineOne).size()) * 12 - 2;
+        const int lineTwoW = static_cast<int>(decodeUtf8(lineTwo).size()) * 12 - 2;
+        drawText(pixels, barLeft + std::max(12, (barWidth - lineOneW) / 2), barTop + 44, lineOne, 2, 0);
+        drawText(pixels, barLeft + std::max(12, (barWidth - lineTwoW) / 2), barTop + 66, lineTwo, 2, 0);
+    } else {
+        const std::string lineOne = "\xE2\x86\x91\xE2\x86\x93\xE2\x86\x90\xE2\x86\x92 Navegar \xC2\xB7 OK Atualizar \xC2\xB7 Menu";
+        auto lineTwoCps = decodeUtf8(status.updateStatus);
+        if (lineTwoCps.size() > 42) lineTwoCps.resize(42);
+        for (auto& cp : lineTwoCps) {
+            if (!hasGlyph(cp)) cp = ' ';
+        }
+        const int lineOneW = static_cast<int>(decodeUtf8(lineOne).size()) * 12 - 2;
+        const int lineTwoW = lineTwoCps.empty() ? 0 : (static_cast<int>(lineTwoCps.size()) * 12 - 2);
+        drawText(pixels, barLeft + std::max(12, (barWidth - lineOneW) / 2), barTop + 44, lineOne, 2, 0);
+        drawCodepoints(pixels, barLeft + std::max(12, (barWidth - lineTwoW) / 2), barTop + 66, lineTwoCps, 2, 0);
+    }
 }
 Damage Frame::difference(const Frame& previous) const {
     Damage damage;

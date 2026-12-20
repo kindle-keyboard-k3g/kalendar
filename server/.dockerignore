@@ -3,3 +3,9 @@ src/generated
 *.sqlite*
 *.bundle
 .env
+.env.*
+provider-secrets/
+*.key
+*.pem
+*.keystore
+*.jks

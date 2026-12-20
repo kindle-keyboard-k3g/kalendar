@@ -21,6 +21,7 @@ struct StatusOverlay {
     unsigned pageCount = 1;
     std::uint32_t revision = 0;
     std::string pageName;
+    std::string updateStatus = "";
 };
 /** Inclusive damage bounds with an empty default. */
 class Damage {

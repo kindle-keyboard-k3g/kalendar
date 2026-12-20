@@ -19,6 +19,36 @@ import { createPwaRouter } from "../src/pwa/router.ts";
 import { loginPage, consentPage } from "../src/login-pages.ts";
 import { PWA_SHELL_HTML } from "../src/pwa/shell.ts";
 import { STYLES_CSS } from "../src/pwa/styles.ts";
+import { SERVICE_WORKER_JS } from "../src/pwa/sw.ts";
+import { runInNewContext } from "node:vm";
+
+test("offline worker never serves a previous family's private response", async () => {
+  const listeners = new Map<string, (event: any) => void>();
+  const deleted: string[] = [];
+  const self = {
+    location: { origin: "https://k4.test" },
+    clients: { claim: async () => {} },
+    addEventListener: (kind: string, callback: (event: any) => void) => listeners.set(kind, callback)
+  };
+  const caches = {
+    keys: async () => ["k4-data-v1", "other-app"],
+    delete: async (key: string) => { deleted.push(key); },
+    match: async () => new Response("private data from previous session")
+  };
+  runInNewContext(SERVICE_WORKER_JS, { self, caches, URL, Response, Headers, fetch: async () => { throw new Error("offline"); } });
+  let activation: Promise<void> | undefined;
+  listeners.get("activate")!({ waitUntil: (promise: Promise<void>) => { activation = promise; } });
+  await activation;
+  assert.deepEqual(deleted, ["k4-data-v1"]);
+  let result: Promise<Response> | undefined;
+  listeners.get("fetch")!({
+    request: new Request("https://k4.test/v1/admin/me"),
+    respondWith: (promise: Promise<Response>) => { result = promise; }
+  });
+  const response = await result!;
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).offline, true);
+});
 
 test("PWA routes, auth pages, self-hosted assets, and path traversal protections", async () => {
   const directory = await mkdtemp(path.join(tmpdir(), "k4-pwa-"));
@@ -47,6 +77,10 @@ test("PWA routes, auth pages, self-hosted assets, and path traversal protections
       const address = server.address();
       assert.ok(address && typeof address !== "string");
       const origin = "http://127.0.0.1:" + address.port;
+
+      const privateResponse = await fetch(origin + "/v1/admin/me");
+      assert.equal(privateResponse.status, 401);
+      assert.equal(privateResponse.headers.get("cache-control"), "no-store");
 
       // /login
       const loginResp = await fetch(origin + "/login");
