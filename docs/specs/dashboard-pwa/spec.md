@@ -32,7 +32,7 @@ Construir a interface web progressiva (PWA) e as telas de autenticação (`/logi
    - **Painel & Editor Visual (`600×800`, 16 tons):** canvas interativo refletindo foto + balões atuais, preview real renderizado pelo servidor (`GET /v1/admin/devices/:id/preview.png`), criação/edição/remoção/prioridade/página/validade de balões, seletor de tamanho (`1×1`, `2×1`, `2×2`, `2×4`), seletor de zona segura (`anchor`) e leitura física em `px` + `mm` (`167 ppi`).
    - **Fotos & Provedores:** galeria (até 8 fotos por aparelho) com upload (`POST /v1/admin/devices/:id/photos`), seleção de `anchor` por foto, exclusão e painéis modulares de provedores (`local_photos`, `ics_calendar`, `immich`, além do status de `google_calendar`/`google_photos` quando não configurados via OAuth).
    - **Energia & Casa (SmartThings):** edição de `photoSeconds`, `widgetSeconds`, `baseSeconds`, `maximumSeconds`, seletor/simulador de sinal doméstico (`normal`, `occupied`, `sleeping`, `returning`), status do webhook SmartThings e log de atividades (`DeviceHour` + `DeviceEvent`).
-   - **Aparelhos e conta:** listagem de aparelhos (bateria, carregamento/status online, `revision` vs `appliedRevision`, provisionamento de token exibido uma única vez na criação, revogação), membros/papéis da família e visão geral de permissões OAuth/MCP.
+   - **Aparelhos e conta:** listagem de aparelhos (bateria, carregamento/status online, `revision` vs `appliedRevision`, provisionamento de token exibido uma única vez na criação, revogação), membros e papéis da conta e visão geral de permissões OAuth/MCP.
 
 ## Critérios de aceitação
 - [x] **AC1 (Rotas e contratos):** `/`, `/login`, `/consent`, `/manifest.webmanifest`, `/sw.js` e `/assets/*` respondem com headers, MIME types e autenticação corretos (testados em `server/test/pwa.test.ts`).
@@ -41,6 +41,12 @@ Construir a interface web progressiva (PWA) e as telas de autenticação (`/logi
 - [x] **AC4 (Offline & acessibilidade):** estado offline no service worker exibe banner claro sem quebra; foco visível, rótulos e contraste validados.
 
 Verificação automatizada em [testes da PWA](../../testing-k4.md#verificação-da-dashboard-pwa). O teste de integrações externas usa respostas sintéticas até que o administrador conclua a autorização OAuth.
+
+## Casos de borda
+- Shell offline: o service worker mostra o aviso de desconexão (AC4), sem quebrar o layout.
+- Reabrir o painel exige verificar a sessão antes de exibir dados da conta (ver [README](../../../README.md)).
+- Mais de 8 fotos por aparelho: limite da galeria, conforme esta spec.
+- Estado vazio (nenhum aparelho): orientação acionável para provisionar o primeiro Kindle, conforme os estados obrigatórios do sistema visual.
 
 ## Fora de escopo
 - Edição avançada de fotos pixel-a-pixel no navegador (recortes e vidro fosco continuam pré-processados no servidor).

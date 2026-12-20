@@ -3,7 +3,11 @@
 - **Status:** `approved` (atualizada em 2026-12-20 com autoatualização em produção, rollback atômico e [ADR 0001](../../adr/0001-kindlet-native-bridge.md))
 - **Referências:** [Contrato `device-sync`](../device-sync/spec.md) · [Wrapper Kindlet](../kindlet-cpp-wrapper/spec.md) · [SoT `kindl4g`](../../sot/kindl4g-device.md) · [Guia de testes](../../testing-k4.md)
 
-## Aceitação
+## Contexto e objetivo
+
+O cliente nativo roda no Kindle, lê o pacote `K4P1`, exibe a tela offline com cache atômico, lê botões e atualiza só a região que mudou. Também se atualiza sozinho e sob demanda, com rollback em falha.
+
+## Requisitos
 
 - **Contrato e cache offline:** ler pacotes `K4P1` conforme [device-sync](../device-sync/spec.md) (CRC32, geometria `600×800`, 16 tons de cinza, limites `128` registros / `16 MiB`, intervalos e registros de recorte); rejeitar entrada inválida sem afetar o cache anterior; substituir cache atomicamente após validação e operar offline com HTTPS autenticado (CA configurável e timeout).
 - **Estética E-Ink Liquid Glass e composição local (`core/`):**

@@ -26,7 +26,7 @@ k4/
 
 ## Tarefas incrementais
 1. Implementar `wrapper-kindlet/src/` (`K4Kindlet.java`) com `AbstractKindlet`, spawn de `/mnt/us/k4/bin/k4-kindler` via `Runtime.exec` com shell/redirect de `stdin`/`stdout`/`stderr` para `/mnt/us/k4/logs/`, watchdog e restauração (`killall -CONT cvm` + `echo 'send 139' > /proc/keypad`).
-2. Adicionar manifest KDK 1.0 (`wrapper-kindlet/res/META-INF/MANIFEST.MF`) e stubs Java 1.4 para compilação isolada quando os JARs proprietários não estiverem em `tmp/`.
+2. Adicionar manifest KDK 1.0 (`wrapper-kindlet/res/MANIFEST.MF`) e stubs Java 1.4 para compilação isolada quando os JARs proprietários não estiverem em `tmp/`.
 3. Criar extensão KUAL em `wrapper-kindlet/kual/` chamando o mesmo binário e fluxo seguro de saída.
 4. Criar `scripts/build/Build-Kindlet.ps1` validando bytecode `v48.0` e assinatura.
 5. Integrar verificação de deploy e ciclo de vida em `scripts/device/Test-K4Device.ps1` e validar no `kindl4g` real.
