@@ -15,12 +15,12 @@ Renomear tudo que é **visível ao usuário** ou é **metadado de produto**. Man
 
 | Superfície | Antes | Depois |
 |---|---|---|
-| Título, manifesto e marca do PWA | `k4 — Porta-Retratos Familiar`, `k4` | `Kindle Kalendar — Porta-Retratos Familiar`, `Kalendar` |
+| Título, manifesto e marca do PWA | `k4 — Porta-Retratos Familiar`, `k4` | `Kindle Kalendar — Porta-Retratos`, `Kalendar` |
 | Páginas de login/consentimento e shell | `k4 • …`, `Entrar — k4` | `Kalendar • …`, `Entrar — Kalendar` |
 | Mensagens de erro/offline ao usuário (PT-BR) | `servidor k4` | `servidor Kalendar` |
 | Cache do service worker | `k4-shell-v3` | `kalendar-shell-v4` (o SW ainda apaga caches `k4-*` antigos) |
 | Nome do servidor MCP | `k4` | `kalendar` |
-| Texto do aparelho (cabeçalho do quadro de Frame) | `k4 / PAINEL FAMILIAR` (escala 4) | `KALENDAR / PAINEL FAMILIAR` (escala 3, para caber em 600 px) |
+| Texto do aparelho (cabeçalho do quadro de Frame) | `k4 / PAINEL FAMILIAR` (escala 4) | `KALENDAR / PAINEL` (escala 4) |
 | Entradas do KUAL e nome da extensão | `k4 Painel Familiar`, `Iniciar k4` | `Kindle Kalendar`, `Iniciar Kalendar` |
 | Título do Kindlet (`MANIFEST.MF`) | `k4 Painel Familiar` | `Kindle Kalendar` |
 | Docstrings `@author` e cabeçalhos de documentação | `k4 contributors` | `Kalendar contributors` |

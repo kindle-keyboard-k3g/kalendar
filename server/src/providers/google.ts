@@ -49,9 +49,9 @@ export async function syncGoogleProvider(database: PrismaClient, config: Config,
   if (!status.configured) {
     throw new OperationError(412, status.message);
   }
-  if (!context) throw new OperationError(401, "Sessão familiar obrigatória para Google");
+  if (!context) throw new OperationError(401, "Sessão obrigatória para Google");
   const member = await database.member.findUnique({ where: { familyId_userId: { familyId, userId: context.userId } } });
-  if (member?.role !== "admin") throw new OperationError(403, "Acesso ao provedor exige administrador da família");
+  if (member?.role !== "admin") throw new OperationError(403, "Acesso ao provedor exige administrador da conta");
   const token = await accessToken(database, kind, context);
   if (kind === "google_calendar") return syncGoogleCalendar(database, familyId, payload, token);
   if (kind === "google_tasks") return syncGoogleTasks(database, familyId, payload, token);

@@ -22,6 +22,6 @@ server/test/
 ## Tarefas incrementais
 1. Definir tokens CSS compartilhados entre `login-pages.ts` e `pwa/styles.ts`, servindo `Inter-{400,600,700}.ttf` e ícones `lucide-static` allowlisted via `pwa/router.ts`.
 2. Atualizar `server/src/login-pages.ts` (`loginPage` e `consentPage`) mantendo compatibilidade total com os fluxos do Better Auth / OAuth consent.
-3. Implementar `pwa/manifest.ts`, `pwa/sw.ts`, `pwa/shell.ts`, `pwa/client.ts` e `pwa/router.ts` com os 4 painéis (*Painel & Editor Visual*, *Fotos & Provedores*, *Energia & Casa*, *Aparelhos & Família*).
+3. Implementar `pwa/manifest.ts`, `pwa/sw.ts`, `pwa/shell.ts`, `pwa/client.ts` e `pwa/router.ts` com os 4 painéis (*Painel & Editor Visual*, *Fotos & Provedores*, *Energia & Casa*, *Aparelhos e conta*).
 4. Escrever e executar `server/test/pwa.test.ts` validando MIME types, tokens, manifest, SW, `/login`, `/consent` e proteção de sessão.
 5. Executar auditoria Playwright (`1440×900` e `390×844`) + `impeccable/scripts/detect.mjs --json` e corrigir qualquer defeito visual encontrado.

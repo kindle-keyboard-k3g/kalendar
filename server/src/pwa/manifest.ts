@@ -28,9 +28,9 @@ export async function getAppIconPng(size: 192 | 512): Promise<Buffer> {
 }
 
 export const WEB_MANIFEST = {
-  name: "Kindle Kalendar — Porta-Retratos Familiar",
+  name: "Kindle Kalendar — Porta-Retratos",
   short_name: "Kalendar",
-  description: "Painel familiar para organizar fotos, balões e energia do Kindle e-ink.",
+  description: "Painel para organizar fotos, balões e energia do Kindle e-ink.",
   start_url: "/",
   scope: "/",
   display: "standalone",

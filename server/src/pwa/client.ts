@@ -66,7 +66,7 @@ const TAB_TITLES = {
   editor: "Painel e Editor Visual",
   photos: "Fotos e Provedores",
   energy: "Energia e Casa",
-  devices: "Aparelhos e Família"
+  devices: "Aparelhos e conta"
 };
 
 const state = {
@@ -595,7 +595,7 @@ function renderProviders() {
   const container = el("providers-list");
   container.innerHTML = "";
   if (!state.providers.length) {
-    container.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;"><p class="muted">Selecione uma família para gerenciar provedores.</p></div>';
+    container.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;"><p class="muted">Selecione uma conta para gerenciar provedores.</p></div>';
     return;
   }
 
@@ -661,7 +661,7 @@ function renderProviders() {
     }
 
     if (provider.kind === "local_photos") {
-      addField("directory", "Subpasta autorizada", "text", cfg.directory || ".", "Ex.: familia");
+      addField("directory", "Subpasta autorizada", "text", cfg.directory || ".", "Ex.: fotos");
       addField("maxPhotos", "Máximo de fotos", "number", String(cfg.maxPhotos || 8), "8");
     } else if (provider.kind === "ics_calendar") {
       addField("url", "URL do feed .ics", "url", cfg.url || "", "https://...");
@@ -1017,7 +1017,7 @@ async function refreshAll() {
   }
 
   const currentFamily = me.families.find(f => f.id === state.selectedFamilyId) || primaryFamily;
-  el("family-badge").textContent = currentFamily ? currentFamily.name : "Família";
+  el("family-badge").textContent = currentFamily ? currentFamily.name : "Conta";
 
   await Promise.all([loadDeviceState(), loadProviders()]);
 }

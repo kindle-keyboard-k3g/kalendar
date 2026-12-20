@@ -21,7 +21,7 @@ const GOOGLE_BUTTON = `
         <input type="checkbox" id="google-providers">
         Conectar também Agenda e Fotos ao painel
       </label>
-      <p class="meta">Leitura dos eventos e apenas das imagens que você selecionar. Use o mesmo e-mail da família.</p>`;
+      <p class="meta">Leitura dos eventos e apenas das imagens que você selecionar. Use o mesmo e-mail da sua conta.</p>`;
 
 export const loginPage = `<!doctype html>
 <html lang="pt-BR">
@@ -39,9 +39,9 @@ export const loginPage = `<!doctype html>
     <section class="auth-panel" aria-labelledby="login-heading">
       <div class="auth-brand">
         ${ICON_FRAME}
-        <span class="auth-brand-name">Kalendar • Porta-Retratos Familiar</span>
+        <span class="auth-brand-name">Kalendar • Porta-Retratos</span>
       </div>
-      <h1 id="login-heading">Entrar na conta da família</h1>
+      <h1 id="login-heading">Entrar na sua conta</h1>
       <p class="muted">Acesse o painel para atualizar fotos, balões de aviso e energia do Kindle.</p>
 
       <div id="status-banner" class="banner banner-error hidden" role="alert" aria-live="polite" style="margin-top: 1rem;">
@@ -55,7 +55,7 @@ export const loginPage = `<!doctype html>
       <form id="login-form" novalidate style="margin-top: 1.25rem;">
         <div class="field">
           <label for="email">E-mail</label>
-          <input id="email" type="email" name="email" autocomplete="email" placeholder="familia@exemplo.com" required>
+          <input id="email" type="email" name="email" autocomplete="email" placeholder="nome@exemplo.com" required>
         </div>
 
         <div class="field">
@@ -132,7 +132,7 @@ export const loginPage = `<!doctype html>
         }
       });
       if (new URLSearchParams(location.search).has('error')) {
-        showError('Confira se usou a conta Google já cadastrada na família e tente novamente.');
+        showError('Confira se usou a conta Google já cadastrada na conta e tente novamente.');
       }
       form.addEventListener('submit', async function (event) {
         event.preventDefault();
@@ -213,7 +213,7 @@ export const consentPage = `<!doctype html>
       </div>
       <h1 id="consent-heading">Autorizar aplicativo conectado</h1>
       <p class="muted">
-        O cliente <strong id="client-name">não identificado</strong> solicita permissão para interagir com os aparelhos da sua família.
+        O cliente <strong id="client-name">não identificado</strong> solicita permissão para interagir com os aparelhos da sua conta.
       </p>
 
       <div id="status-banner" class="banner banner-error hidden" role="alert" aria-live="polite" style="margin-top: 1rem;">
@@ -271,7 +271,7 @@ export const consentPage = `<!doctype html>
       if (rawScopes.length === 0) {
         const li = document.createElement('li');
         li.className = 'scope-item';
-        li.innerHTML = checkSvg + '<div><strong>Acesso básico</strong><div class="meta">Identificação da sessão familiar.</div></div>';
+        li.innerHTML = checkSvg + '<div><strong>Acesso básico</strong><div class="meta">Identificação da sessão.</div></div>';
         scopeList.appendChild(li);
       } else {
         rawScopes.forEach(function (scope) {

@@ -115,7 +115,7 @@ test("PWA routes, auth pages, self-hosted assets, and path traversal protections
       assert.match(rootHtml, /Painel e Editor/);
       assert.match(rootHtml, /Fotos e Provedores/);
       assert.match(rootHtml, /Energia e Casa/);
-      assert.match(rootHtml, /Aparelhos e Família/);
+      assert.match(rootHtml, /Aparelhos e conta/);
 
       // /manifest.webmanifest
       const manifestResp = await fetch(origin + "/manifest.webmanifest");

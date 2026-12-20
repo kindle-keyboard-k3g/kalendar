@@ -34,7 +34,7 @@ export const PWA_SHELL_HTML = `<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#164d45">
-  <title>Painel Familiar — Kalendar</title>
+  <title>Painel — Kalendar</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/assets/icons/app-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/icons/app-icon-192.png">
@@ -45,24 +45,24 @@ export const PWA_SHELL_HTML = `<!doctype html>
     <section class="auth-panel" aria-live="polite">
       <div class="auth-brand">
         ${ICONS.frame}
-        <span class="auth-brand-name">Kalendar • Porta-Retratos Familiar</span>
+        <span class="auth-brand-name">Kalendar • Porta-Retratos</span>
       </div>
       <div id="boot-loading">
         <h1>Carregando painel</h1>
-        <p class="muted">Verificando sessão da família e estado dos aparelhos Kindle.</p>
+        <p class="muted">Verificando sessão da conta e estado dos aparelhos Kindle.</p>
         <div class="skeleton-block" style="margin-top: 1rem;"></div>
         <div class="skeleton-block" style="margin-top: 0.625rem; width: 72%;"></div>
       </div>
       <div id="boot-unauth" class="hidden">
         <h1>Entre para gerenciar o painel</h1>
-        <p class="muted">Conecte-se com a conta da família para editar fotos, balões de aviso e economia de energia do Kindle.</p>
+        <p class="muted">Conecte-se com a sua conta para editar fotos, balões de aviso e economia de energia do Kindle.</p>
         <div class="auth-actions">
           <a href="/login" class="btn btn-primary">${ICONS.login} Entrar na conta</a>
         </div>
       </div>
       <div id="boot-offline" class="hidden" role="status">
         <h1>Sem conexão</h1>
-        <p class="muted">Conecte-se à rede para verificar a sessão e carregar os dados da família.</p>
+        <p class="muted">Conecte-se à rede para verificar a sessão e carregar os dados da conta.</p>
         <a href="/" class="btn btn-primary">Tentar novamente</a>
       </div>
     </section>
@@ -72,14 +72,14 @@ export const PWA_SHELL_HTML = `<!doctype html>
     <aside class="app-sidebar" aria-label="Navegação principal">
       <div class="brand-row">
         ${ICONS.frame}
-        <span class="brand-title">Kalendar • Família</span>
+        <span class="brand-title">Kalendar • Conta</span>
       </div>
 
       <nav class="nav-list" aria-label="Áreas do painel">
         <button type="button" class="nav-btn" data-tab="editor" aria-current="page">${ICONS.editor} Painel e Editor</button>
         <button type="button" class="nav-btn" data-tab="photos">${ICONS.photos} Fotos e Provedores</button>
         <button type="button" class="nav-btn" data-tab="energy">${ICONS.energy} Energia e Casa</button>
-        <button type="button" class="nav-btn" data-tab="devices">${ICONS.devices} Aparelhos e Família</button>
+        <button type="button" class="nav-btn" data-tab="devices">${ICONS.devices} Aparelhos e conta</button>
       </nav>
 
       <div class="sidebar-foot">
@@ -92,7 +92,7 @@ export const PWA_SHELL_HTML = `<!doctype html>
       <header class="topbar">
         <div class="topbar-title">
           <h1 id="view-heading" style="margin: 0;">Painel e Editor Visual</h1>
-          <span id="family-badge" class="badge">Família</span>
+          <span id="family-badge" class="badge">Conta</span>
         </div>
 
         <div class="topbar-controls">
@@ -140,7 +140,7 @@ export const PWA_SHELL_HTML = `<!doctype html>
 
           <div id="editor-empty" class="empty-state hidden">
             <h2>Nenhum aparelho cadastrado</h2>
-            <p class="muted">Provisione seu primeiro Kindle na aba Aparelhos e Família para visualizar e editar o porta-retratos.</p>
+            <p class="muted">Provisione seu primeiro Kindle na aba Aparelhos e conta para visualizar e editar o porta-retratos.</p>
             <button type="button" class="btn btn-primary" data-goto-tab="devices">${ICONS.plus} Ir para Aparelhos</button>
           </div>
 
@@ -298,12 +298,12 @@ export const PWA_SHELL_HTML = `<!doctype html>
 
             <div id="photos-empty" class="empty-state hidden">
               <p><strong>Nenhuma foto enviada para este aparelho.</strong></p>
-              <p class="muted">Envie até 8 fotos da família ou sincronize um diretório local / Immich abaixo.</p>
+              <p class="muted">Envie até 8 fotos ou sincronize um diretório local / Immich abaixo.</p>
             </div>
             <ul id="photos-grid" class="item-list"></ul>
           </article>
 
-          <section class="workspace-section" aria-label="Provedores de conteúdo da família">
+          <section class="workspace-section" aria-label="Provedores de conteúdo">
             <div class="section-header">
               <div>
                 <h2>Provedores de fotos e calendário</h2>
@@ -447,7 +447,7 @@ export const PWA_SHELL_HTML = `<!doctype html>
                 <h2>Vincular um Kindle</h2>
               </div>
               ${PAIRING_FORM}
-              <p class="muted hidden" id="pair-readonly">Um administrador da família pode vincular um aparelho.</p>
+              <p class="muted hidden" id="pair-readonly">Um administrador da conta pode vincular um aparelho.</p>
               <details id="manual-provision">
                 <summary>Configuração manual com credencial</summary>
               <form id="new-device-form" class="field">
@@ -460,9 +460,9 @@ export const PWA_SHELL_HTML = `<!doctype html>
               </details>
             </article>
 
-            <article class="panel" aria-label="Membros da família">
+            <article class="panel" aria-label="Usuários da conta">
               <div class="panel-header">
-                <h2>Membros da família</h2>
+                <h2>Usuários da conta</h2>
                 <span id="members-count-badge" class="badge tabular">0 pessoas</span>
               </div>
               <ul id="members-list" class="item-list"></ul>
@@ -476,7 +476,7 @@ export const PWA_SHELL_HTML = `<!doctype html>
               <span id="devices-count-badge" class="badge tabular">0 ativos</span>
             </div>
             <div id="devices-empty" class="empty-state hidden">
-              <p><strong>Nenhum Kindle ativo na família.</strong></p>
+              <p><strong>Nenhum Kindle ativo na conta.</strong></p>
               <p class="muted">Abra o Kalendar no Kindle e informe o código acima.</p>
             </div>
             <div id="devices-table-wrap" class="table-scroll">
@@ -500,7 +500,7 @@ export const PWA_SHELL_HTML = `<!doctype html>
               <h2>Permissões MCP e OAuth 2.1</h2>
               <span class="badge badge-ok">PKCE ativo</span>
             </div>
-            <p class="muted">Clientes conectados pelo protocolo MCP operam somente dentro da família autorizada e respeitam os seguintes escopos:</p>
+            <p class="muted">Clientes conectados pelo protocolo MCP operam somente dentro da conta autorizada e respeitam os seguintes escopos:</p>
             <ul class="item-list" style="margin-top: 0.75rem;">
               <li class="item-row">
                 <div class="item-row-main">
