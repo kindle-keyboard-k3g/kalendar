@@ -6,6 +6,7 @@
 
 | Feature | Status | Spec | Plan | Resumo |
 |---|---|---|---|---|
+| `device-pairing` | `approved` | [spec.md](device-pairing/spec.md) | [plan.md](device-pairing/plan.md) | Pareamento por código, autorização familiar, implantação e provedores Google |
 | `device-sync` | `implemented` | [spec.md](device-sync/spec.md) | [plan.md](device-sync/plan.md) | Contrato binário `K4P1`, limites (`128` registros, `16 MiB`), ETag e ingestão idempotente de eventos |
 | `server` | `implemented` | [spec.md](server/spec.md) | [plan.md](server/plan.md) | Backend TypeScript/Express, Prisma SQLite WAL, Better Auth, MCP v2, renderização Liquid Glass, APIs `/v1/admin/*`, `DeviceHour`, provedores domésticos e distribuição de atualizações (`ClientRelease`, `/v1/device/update/*`, `/v1/admin/updates`) |
 | `dashboard-pwa` | `implemented` | [spec.md](dashboard-pwa/spec.md) | [plan.md](dashboard-pwa/plan.md) | Dashboard PWA *Operate* (`/`), `/login`, `/consent`, editor visual `600×800` em 16 tons de cinza e padrões `impeccable` |

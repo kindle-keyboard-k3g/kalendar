@@ -10,6 +10,7 @@ Ponto central de navegação de `docs/`. Todo documento do repositório deve ser
 
 ## Specs — Spec-Driven Development (`docs/specs/`)
 - [specs/README.md](specs/README.md) — índice de specs e status (`draft`/`approved`/`implemented`/`superseded`).
+  - [specs/device-pairing/spec.md](specs/device-pairing/spec.md) · [plan.md](specs/device-pairing/plan.md) — pareamento por código e implantação em produção.
   - [specs/device-sync/spec.md](specs/device-sync/spec.md) · [plan.md](specs/device-sync/plan.md) — contrato binário `K4P1` e eventos idempotentes (`implemented`).
   - [specs/server/spec.md](specs/server/spec.md) · [plan.md](specs/server/plan.md) — servidor TypeScript, Prisma SQLite WAL, MCP, renderização Liquid Glass, APIs `/v1/admin/*` e provedores (`implemented`).
   - [specs/dashboard-pwa/spec.md](specs/dashboard-pwa/spec.md) · [plan.md](specs/dashboard-pwa/plan.md) — Dashboard PWA *Operate*, `/login`, `/consent` e editor visual `600×800` (`implemented`).

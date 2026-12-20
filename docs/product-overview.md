@@ -50,7 +50,7 @@ Transformar Kindles antigos em **displays e-ink smart para a porta da geladeira*
 3. Entre na PWA com a conta da família (administrador) e acesse **Fotos e Provedores**. Vincule a conta Google com o mesmo endereço de e-mail do usuário k4 e conceda o acesso solicitado pelo provedor. A autorização é individual por usuário e pode ser renovada pelo mesmo fluxo.
 4. Em Google Agenda, sincronize para publicar os próximos 14 dias do calendário principal em balões de compromissos, aniversários, semana e fim de semana. Uma nova sincronização atualiza os balões importados e preserva os balões manuais. Em Google Fotos, escolha um aparelho, abra o seletor do Google, selecione as imagens e importe a seleção na PWA. O limite de oito fotos por aparelho continua válido e as imagens já importadas são ignoradas.
 
-O domínio escolhido é `https://kindle.konexaplatform.xyz` e o callback OAuth será `https://kindle.konexaplatform.xyz/api/auth/callback/google`. A URL precisa estar servindo o backend antes do teste OAuth real.
+O domínio do Dokploy é `https://k4.konexaplatform.xyz` e o callback OAuth é `https://k4.konexaplatform.xyz/api/auth/callback/google`. Veja o [pareamento do Kindle](specs/device-pairing/spec.md).
 
 O Better Auth gerencia OAuth e armazena as credenciais cifradas no banco. O servidor usa permissões somente leitura (`calendar.events.readonly` e `photospicker.mediaitems.readonly`), disponíveis após consentimento. A sessão de seleção de fotos é temporária, vinculada ao administrador, à família e ao aparelho, expira em até uma hora ou ao reiniciar o servidor. As importações preservam conteúdo offline no Kindle; uma nova seleção é necessária para importar novas fotos.
 
