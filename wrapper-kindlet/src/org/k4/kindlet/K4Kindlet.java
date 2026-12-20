@@ -23,7 +23,8 @@ import java.util.Map;
 public class K4Kindlet extends AbstractKindlet {
     private static final String LOG_DIR = "/mnt/us/k4/logs";
     private static final String KINDLET_LOG = "/mnt/us/k4/logs/kindlet.log";
-    private static final String RUNNER_SCRIPT = "/mnt/us/k4/bin/run-k4.sh";
+    private static final String PRIMARY_RUNNER_SCRIPT = "/mnt/us/k4/bin/run-k4.sh";
+    private static final String FALLBACK_RUNNER_SCRIPT = "/mnt/us/extensions/k4/run-k4.sh";
 
     private KindletContext context;
     private volatile Process childProcess;
@@ -73,13 +74,30 @@ public class K4Kindlet extends AbstractKindlet {
         restoreKindleUi();
     }
 
+    private String resolveRunnerScript() {
+        File primary = new File(PRIMARY_RUNNER_SCRIPT);
+        if (primary.exists() && primary.isFile()) {
+            return PRIMARY_RUNNER_SCRIPT;
+        }
+        File fallback = new File(FALLBACK_RUNNER_SCRIPT);
+        if (fallback.exists() && fallback.isFile()) {
+            return FALLBACK_RUNNER_SCRIPT;
+        }
+        return null;
+    }
+
     private void launchNativeClient() {
         try {
             grantAllPermissions();
             ensureLogDirectory();
-            log("Starting native runner: " + RUNNER_SCRIPT);
+            String runnerScript = resolveRunnerScript();
+            if (runnerScript == null) {
+                log("Missing native runner script (" + PRIMARY_RUNNER_SCRIPT + " or " + FALLBACK_RUNNER_SCRIPT + ")");
+                return;
+            }
+            log("Starting native runner: " + runnerScript);
             String shellCmd = "mkdir -p " + LOG_DIR
-                + " && exec " + RUNNER_SCRIPT
+                + " && exec " + runnerScript
                 + " --kindlet </dev/null >>" + LOG_DIR + "/kindler.log 2>&1";
             String[] cmd = new String[] { "/bin/sh", "-c", shellCmd };
             Process proc = Runtime.getRuntime().exec(cmd);
@@ -111,8 +129,7 @@ public class K4Kindlet extends AbstractKindlet {
         try {
             String[] cmd = new String[] {
                 "/bin/sh", "-c",
-                "killall -CONT cvm >/dev/null 2>&1 || true; "
-                + "if [ -w /proc/keypad ]; then echo 'send 139' > /proc/keypad 2>/dev/null || true; fi"
+                "killall -CONT cvm >/dev/null 2>&1 || true"
             };
             Process proc = Runtime.getRuntime().exec(cmd);
             closeQuietly(proc.getOutputStream());

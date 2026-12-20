@@ -20,8 +20,12 @@
 .PARAMETER Profile
     Target Kindle toolchain profile ('kindle5' for K4B). Defaults to 'kindle5'.
 
+.PARAMETER Azw2Path
+    Optional path to the signed k4.azw2 Kindlet package. Defaults to the latest
+    outputs/kindlet/*/k4.azw2 (invoking scripts/build/Build-Kindlet.ps1 if none exists).
+
 .PARAMETER Rebuild
-    If set, forces re-exporting k4-kindler and rebuilding k4_inject_key before deployment.
+    If set, forces re-exporting k4-kindler, rebuilding k4_inject_key, and rebuilding k4.azw2 before deployment.
 
 .EXAMPLE
     pwsh -File scripts/device/Test-K4Device.ps1
@@ -32,6 +36,7 @@ param(
     [string]$Bundle = 'server/demo.bundle',
     [ValidateSet('kindle5', 'kindle')]
     [string]$Profile = 'kindle5',
+    [string]$Azw2Path = '',
     [switch]$Rebuild
 )
 
@@ -134,6 +139,81 @@ function Resolve-InjectKeyBinary {
     return (Resolve-Path -LiteralPath $bin).Path
 }
 
+function Resolve-Azw2Artifact {
+    if ($Azw2Path) {
+        $resolved = if ([System.IO.Path]::IsPathRooted($Azw2Path)) { $Azw2Path }
+                    elseif (Test-Path -LiteralPath $Azw2Path) { $Azw2Path }
+                    else { Join-Path $RepoRoot $Azw2Path }
+        if (-not (Test-Path -LiteralPath $resolved)) {
+            throw "Specified Azw2Path not found: $Azw2Path"
+        }
+        return (Resolve-Path -LiteralPath $resolved).Path
+    }
+
+    $kindletRoot = Join-Path $RepoRoot 'outputs\kindlet'
+    $candidate = $null
+    if (-not $Rebuild -and (Test-Path -LiteralPath $kindletRoot)) {
+        $dirs = Get-ChildItem -LiteralPath $kindletRoot -Directory | Sort-Object LastWriteTime -Descending
+        foreach ($d in $dirs) {
+            $azw2 = Join-Path $d.FullName 'k4.azw2'
+            if (Test-Path -LiteralPath $azw2) {
+                $candidate = $azw2
+                break
+            }
+        }
+    }
+
+    $sourceFiles = @(
+        (Join-Path $RepoRoot 'wrapper-kindlet\src\org\k4\kindlet\K4Kindlet.java'),
+        (Join-Path $RepoRoot 'wrapper-kindlet\res\MANIFEST.MF'),
+        (Join-Path $RepoRoot 'docker\client\Dockerfile.kindlet')
+    )
+    $newestSource = ($sourceFiles | Where-Object { Test-Path -LiteralPath $_ } |
+        ForEach-Object { (Get-Item -LiteralPath $_).LastWriteTime } |
+        Sort-Object -Descending | Select-Object -First 1)
+
+    if (-not $candidate -or ($newestSource -and (Get-Item -LiteralPath $candidate).LastWriteTime -lt $newestSource)) {
+        Write-StepLog "Building Kindlet .azw2 via scripts/build/Build-Kindlet.ps1..."
+        $buildKindletScript = Join-Path $RepoRoot 'scripts\build\Build-Kindlet.ps1'
+        $outLines = & pwsh -File $buildKindletScript
+        if ($LASTEXITCODE -ne 0) {
+            throw "Build-Kindlet.ps1 failed"
+        }
+        $builtDir = ($outLines | Select-Object -Last 1).Trim()
+        $candidate = Join-Path $builtDir 'k4.azw2'
+        if (-not (Test-Path -LiteralPath $candidate)) {
+            throw "Built k4.azw2 not found at $candidate"
+        }
+    }
+    return (Resolve-Path -LiteralPath $candidate).Path
+}
+
+function Get-PreservedSnapshotSection {
+    param([Parameter(Mandatory)][string]$SnapshotText)
+    $marker = '=== DOCS_PRESERVED ==='
+    $idx = $SnapshotText.IndexOf($marker, [System.StringComparison]::Ordinal)
+    if ($idx -lt 0) { return $SnapshotText }
+    return $SnapshotText.Substring($idx)
+}
+
+$SnapshotScript = @'
+echo "=== DOCS ==="
+ls -lA /mnt/us/documents/
+echo "=== DOCS_PRESERVED ==="
+for entry in /mnt/us/documents/* /mnt/us/documents/.*; do
+    base=$(basename "$entry")
+    [ "$base" = "." ] || [ "$base" = ".." ] || [ "$base" = "k4.azw2" ] && continue
+    [ -e "$entry" ] || continue
+    ls -ld "$entry"
+done
+echo "=== KUAL_AZW2 ==="
+ls -l /mnt/us/documents/KUAL-KDK-1.0.azw2
+echo "=== KOREADER_EXT ==="
+ls -lA /mnt/us/extensions/koreader
+echo "=== KOREADER_DIR_COUNT ==="
+find /mnt/us/koreader -type f | wc -l
+'@
+
 # Safety invariant: never toggle Wi-Fi during USB E2E.
 if ($env:K4_MANAGE_WIFI -eq '1') {
     throw "Refusing to run USB E2E with K4_MANAGE_WIFI=1; unset K4_MANAGE_WIFI to preserve SSH connectivity."
@@ -210,23 +290,14 @@ echo "CVM_COUNT=$(ps | grep -e ' cvm$' -e ' cvm ' | grep -v grep | wc -l)"
         freeMb         = $availMb
     }
 
-    $snapshotCmd = @'
-echo "=== DOCS ==="
-ls -lA /mnt/us/documents/
-echo "=== KUAL_AZW2 ==="
-ls -l /mnt/us/documents/KUAL-KDK-1.0.azw2
-echo "=== KOREADER_EXT ==="
-ls -lA /mnt/us/extensions/koreader
-echo "=== KOREADER_DIR_COUNT ==="
-find /mnt/us/koreader -type f | wc -l
-'@
-    $beforeSnapshot = (Invoke-K4Ssh -Command $snapshotCmd).Output
+    $beforeSnapshot = (Invoke-K4Ssh -Command $SnapshotScript).Output
     $beforeSnapshot | Set-Content -LiteralPath (Join-Path $RunDir 'documents-before.txt') -Encoding utf8
 
-    # 2. Prepare local ARM artifacts
-    Write-StepLog "Step 2: Resolving ARM artifacts..."
+    # 2. Prepare local ARM and Kindlet artifacts
+    Write-StepLog "Step 2: Resolving ARM and Kindlet artifacts..."
     $kindlerPath = Resolve-KindlerBinary
     $injectKeyPath = Resolve-InjectKeyBinary
+    $azw2ArtifactPath = Resolve-Azw2Artifact
     $kualDir = Join-Path $RepoRoot 'wrapper-kindlet\kual\k4'
     $kualFiles = @('config.xml', 'menu.json', 'run-k4.sh') | ForEach-Object { Join-Path $kualDir $_ }
     foreach ($kf in $kualFiles) {
@@ -235,18 +306,29 @@ find /mnt/us/koreader -type f | wc -l
         }
     }
 
+    $runK4Local = Join-Path $kualDir 'run-k4.sh'
+    $runK4Raw = [System.IO.File]::ReadAllText($runK4Local)
+    if ($runK4Raw.Contains("`r`n")) {
+        $stagedDir = Join-Path $RunDir 'staged'
+        New-Item -ItemType Directory -Path $stagedDir -Force | Out-Null
+        $runK4Local = Join-Path $stagedDir 'run-k4.sh'
+        [System.IO.File]::WriteAllText($runK4Local, ($runK4Raw -replace "`r`n", "`n"), (New-Object System.Text.UTF8Encoding($false)))
+    }
+
     # 3. Deploy + SHA-256 verification
     Write-StepLog "Step 3: Deploying artifacts to $SshHost and verifying SHA-256..."
-    Invoke-K4Ssh -Command "mkdir -p /mnt/us/k4/bin /mnt/us/k4/cache /mnt/us/k4/logs /mnt/us/extensions/k4" | Out-Null
+    Invoke-K4Ssh -Command "mkdir -p /mnt/us/k4/bin /mnt/us/k4/cache /mnt/us/k4/logs /mnt/us/extensions/k4 /mnt/us/documents" | Out-Null
 
     $deployItems = @(
-        @{ Local = $kindlerPath;                 Remote = '/mnt/us/k4/bin/k4-kindler';         Exec = $true  },
-        @{ Local = $BundlePath;                  Remote = '/mnt/us/k4/cache/demo.bundle';      Exec = $false },
-        @{ Local = $BundlePath;                  Remote = '/mnt/us/k4/cache/current.bundle';   Exec = $false },
+        @{ Local = $kindlerPath;                     Remote = '/mnt/us/k4/bin/k4-kindler';         Exec = $true  },
+        @{ Local = $BundlePath;                      Remote = '/mnt/us/k4/cache/demo.bundle';      Exec = $false },
+        @{ Local = $BundlePath;                      Remote = '/mnt/us/k4/cache/current.bundle';   Exec = $false },
         @{ Local = (Join-Path $kualDir 'config.xml'); Remote = '/mnt/us/extensions/k4/config.xml'; Exec = $false },
         @{ Local = (Join-Path $kualDir 'menu.json');  Remote = '/mnt/us/extensions/k4/menu.json';  Exec = $false },
-        @{ Local = (Join-Path $kualDir 'run-k4.sh');  Remote = '/mnt/us/extensions/k4/run-k4.sh';  Exec = $true  },
-        @{ Local = $injectKeyPath;               Remote = '/tmp/k4_inject_key';                Exec = $true  }
+        @{ Local = $runK4Local;                      Remote = '/mnt/us/extensions/k4/run-k4.sh';  Exec = $true  },
+        @{ Local = $runK4Local;                      Remote = '/mnt/us/k4/bin/run-k4.sh';         Exec = $true  },
+        @{ Local = $azw2ArtifactPath;                Remote = '/mnt/us/documents/k4.azw2';         Exec = $false },
+        @{ Local = $injectKeyPath;                   Remote = '/tmp/k4_inject_key';                Exec = $true  }
     )
 
     foreach ($item in $deployItems) {
@@ -451,21 +533,11 @@ echo "SCREENSAVER_AFTER=$SCREENSAVER_AFTER"
     }
 
     if ($beforeSnapshot) {
-        $snapshotAfterCmd = @'
-echo "=== DOCS ==="
-ls -lA /mnt/us/documents/
-echo "=== KUAL_AZW2 ==="
-ls -l /mnt/us/documents/KUAL-KDK-1.0.azw2
-echo "=== KOREADER_EXT ==="
-ls -lA /mnt/us/extensions/koreader
-echo "=== KOREADER_DIR_COUNT ==="
-find /mnt/us/koreader -type f | wc -l
-'@
-        $afterOut = Invoke-K4Ssh -Command $snapshotAfterCmd -AllowFailure
+        $afterOut = Invoke-K4Ssh -Command $SnapshotScript -AllowFailure
         if ($afterOut.ExitCode -eq 0) {
             $afterSnapshot = $afterOut.Output
             $afterSnapshot | Set-Content -LiteralPath (Join-Path $RunDir 'documents-after.txt') -Encoding utf8
-            $intact = ($afterSnapshot -eq $beforeSnapshot)
+            $intact = ((Get-PreservedSnapshotSection $afterSnapshot) -eq (Get-PreservedSnapshotSection $beforeSnapshot))
             $summary.documentsIntact = $intact
             $summary.koreaderIntact = $intact
             $summary.kualIntact = $intact
@@ -473,7 +545,7 @@ find /mnt/us/koreader -type f | wc -l
                 Write-StepLog "ERROR: Snapshot mismatch before vs after!"
                 $e2eSuccess = $false
             } else {
-                Write-StepLog "Verified /mnt/us/documents/, KUAL-KDK-1.0.azw2, and KOReader are 100% unchanged."
+                Write-StepLog "Verified /mnt/us/documents/ (user books + KUAL-KDK-1.0.azw2, allowing k4.azw2) and KOReader are intact."
             }
         }
     }

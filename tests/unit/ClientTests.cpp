@@ -53,6 +53,11 @@ void testBundle() {
     const auto bytes = fixture();
     const auto bundle = k4::Bundle::decode(bytes);
     require(bundle.revisionMatches(k4::Revision(1)), "revision");
+    require(bundle.revision() == 1, "revision value");
+    require(bundle.entityTag() == "\"1\"", "entity tag");
+    require(bundle.photoSeconds() == 60, "photo interval");
+    require(bundle.widgetSeconds() == 20, "widget interval");
+    require(bundle.nextSyncSeconds() == 300, "next sync interval");
     const auto base = bundle.compose(k4::Selection(k4::PhotoIndex{0}, k4::SlideIndex{0}, k4::ViewMode::Plain, k4::UnixTime{0}));
     const auto blank = bundle.compose(k4::Selection(k4::PhotoIndex{0}, k4::SlideIndex{1}, k4::ViewMode::Plain, k4::UnixTime{0}));
     require(!base.difference(blank).empty(), "widget composition");

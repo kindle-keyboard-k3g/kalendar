@@ -87,10 +87,8 @@ function parseIcsDate(rawValue: string): { date: Date; allDay: boolean } | null 
   }
   const dateTime = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)$/.exec(value);
   if (dateTime) {
-    const [, y, m, d, hh, mm, ss, utcFlag] = dateTime;
-    const timestamp = utcFlag
-      ? Date.UTC(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), Number(ss))
-      : new Date(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), Number(ss)).getTime();
+    const [, y, m, d, hh, mm, ss] = dateTime;
+    const timestamp = Date.UTC(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), Number(ss));
     return { date: new Date(timestamp), allDay: false };
   }
   return null;
@@ -278,11 +276,22 @@ async function fetchIcsContent(url: string): Promise<string> {
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     throw new OperationError(400, "URL de calendário deve usar HTTP ou HTTPS");
   }
-  const response = await fetch(parsed, { signal: AbortSignal.timeout(10_000) });
+  let response: Response;
+  try {
+    response = await fetch(parsed, { signal: AbortSignal.timeout(10_000) });
+  } catch (error) {
+    const reason = error instanceof Error && error.name === "TimeoutError" ? "tempo esgotado" : "falha de rede";
+    throw new OperationError(502, `Falha ao conectar ao feed .ics (${reason})`);
+  }
   if (!response.ok) {
     throw new OperationError(502, `Falha ao buscar feed .ics (HTTP ${response.status})`);
   }
-  const text = await response.text();
+  let text: string;
+  try {
+    text = await response.text();
+  } catch {
+    throw new OperationError(502, "Falha ao ler resposta do feed .ics");
+  }
   if (Buffer.byteLength(text, "utf8") > 2_000_000) {
     throw new OperationError(413, "Feed .ics excede o limite de 2 MB");
   }

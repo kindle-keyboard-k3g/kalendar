@@ -376,18 +376,25 @@ function renderPhotos() {
   el("photos-empty").classList.toggle("hidden", photos.length > 0);
 
   const grid = el("photos-grid");
+  grid.classList.toggle("hidden", photos.length === 0);
   grid.innerHTML = "";
   photos.forEach((photo, idx) => {
-    const slot = document.createElement("div");
-    slot.className = "photo-slot";
+    const slot = document.createElement("li");
+    slot.className = "item-row photo-row";
 
     const img = document.createElement("img");
     img.className = "photo-thumb";
     img.src = "data:image/png;base64," + photo.previewBase64;
     img.alt = "Foto " + (idx + 1) + " convertida para 16 tons";
 
+    const main = document.createElement("div");
+    main.className = "item-row-main";
+
+    const field = document.createElement("div");
+    field.className = "field";
+    field.style.maxWidth = "260px";
+
     const label = document.createElement("label");
-    label.className = "meta";
     label.setAttribute("for", "photo-anchor-" + photo.id);
     label.textContent = "Foto " + (idx + 1) + " — zona segura";
 
@@ -416,10 +423,12 @@ function renderPhotos() {
       }
     });
 
+    field.appendChild(label);
+    field.appendChild(select);
+    main.appendChild(field);
+
     const row = document.createElement("div");
-    row.style.display = "flex";
-    row.style.gap = "0.5rem";
-    row.style.flexWrap = "wrap";
+    row.className = "item-row-actions";
 
     const previewBtn = document.createElement("button");
     previewBtn.type = "button";
@@ -477,8 +486,7 @@ function renderPhotos() {
     }
 
     slot.appendChild(img);
-    slot.appendChild(label);
-    slot.appendChild(select);
+    slot.appendChild(main);
     slot.appendChild(row);
     grid.appendChild(slot);
   });
@@ -488,13 +496,13 @@ function renderProviders() {
   const container = el("providers-list");
   container.innerHTML = "";
   if (!state.providers.length) {
-    container.innerHTML = '<div class="empty-state"><p class="muted">Selecione uma família para gerenciar provedores.</p></div>';
+    container.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;"><p class="muted">Selecione uma família para gerenciar provedores.</p></div>';
     return;
   }
 
   state.providers.forEach(provider => {
     const card = document.createElement("section");
-    card.className = "panel-alt";
+    card.className = "panel";
     card.setAttribute("aria-label", provider.label);
 
     const header = document.createElement("div");

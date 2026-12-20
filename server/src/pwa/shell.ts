@@ -293,17 +293,19 @@ export const PWA_SHELL_HTML = `<!doctype html>
               <p><strong>Nenhuma foto enviada para este aparelho.</strong></p>
               <p class="muted">Envie até 8 fotos da família ou sincronize um diretório local / Immich abaixo.</p>
             </div>
-            <div id="photos-grid" class="photo-grid"></div>
+            <ul id="photos-grid" class="item-list"></ul>
           </article>
 
-          <article class="panel" aria-label="Provedores de conteúdo da família">
-            <div class="panel-header">
-              <h2>Provedores de fotos e calendário</h2>
+          <section class="workspace-section" aria-label="Provedores de conteúdo da família">
+            <div class="section-header">
+              <div>
+                <h2>Provedores de fotos e calendário</h2>
+                <p class="muted">Configure fontes automáticas da casa. Provedores Google OAuth ficam disponíveis assim que as chaves do servidor forem definidas.</p>
+              </div>
               <button type="button" id="reload-providers-btn" class="btn btn-secondary btn-sm">${ICONS.refresh} Atualizar provedores</button>
             </div>
-            <p class="muted" style="margin-bottom: 1rem;">Configure fontes automáticas da casa. Provedores Google OAuth ficam disponíveis assim que as chaves do servidor forem definidas.</p>
             <div id="providers-list" class="two-col"></div>
-          </article>
+          </section>
         </section>
 
         <!-- TAB 3: ENERGIA & CASA (SMARTTHINGS) -->

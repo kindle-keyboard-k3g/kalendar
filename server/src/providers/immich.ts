@@ -31,15 +31,39 @@ function normalizeBaseUrl(rawUrl: string): URL {
   return parsed;
 }
 
+async function fetchImmich(url: URL, init: RequestInit, action: string): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    const reason = error instanceof Error && error.name === "TimeoutError" ? "tempo esgotado" : "falha de rede";
+    throw new OperationError(502, `Falha ao ${action} no Immich (${reason})`);
+  }
+}
+
+async function parseImmichJson<T>(response: Response, action: string): Promise<T> {
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new OperationError(502, `Resposta inválida (não JSON) ao ${action} no Immich`);
+  }
+}
+
 async function fetchImmichAssetIds(baseUrl: URL, apiKey: string, albumId?: string, limit = 4): Promise<string[]> {
   const headers = { "x-api-key": apiKey, Accept: "application/json" };
   if (albumId) {
     const endpoint = new URL(`/api/albums/${encodeURIComponent(albumId)}`, baseUrl);
-    const response = await fetch(endpoint, { headers, signal: AbortSignal.timeout(10_000) });
+    const response = await fetchImmich(
+      endpoint,
+      { headers, signal: AbortSignal.timeout(10_000) },
+      "consultar álbum"
+    );
     if (!response.ok) {
       throw new OperationError(502, `Erro ao consultar álbum Immich (HTTP ${response.status})`);
     }
-    const payload = (await response.json()) as { assets?: Array<{ id?: string; type?: string }> };
+    const payload = await parseImmichJson<{ assets?: Array<{ id?: string; type?: string }> }>(
+      response,
+      "consultar álbum"
+    );
     return (payload.assets ?? [])
       .filter(item => item.id && (!item.type || item.type === "IMAGE"))
       .slice(0, limit)
@@ -47,16 +71,23 @@ async function fetchImmichAssetIds(baseUrl: URL, apiKey: string, albumId?: strin
   }
 
   const searchEndpoint = new URL("/api/search/metadata", baseUrl);
-  const response = await fetch(searchEndpoint, {
-    method: "POST",
-    headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify({ type: "IMAGE", page: 1, size: limit }),
-    signal: AbortSignal.timeout(10_000)
-  });
+  const response = await fetchImmich(
+    searchEndpoint,
+    {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "IMAGE", page: 1, size: limit }),
+      signal: AbortSignal.timeout(10_000)
+    },
+    "consultar mídias"
+  );
   if (!response.ok) {
     throw new OperationError(502, `Erro ao consultar Immich (HTTP ${response.status})`);
   }
-  const payload = (await response.json()) as { assets?: { items?: Array<{ id?: string }> } };
+  const payload = await parseImmichJson<{ assets?: { items?: Array<{ id?: string }> } }>(
+    response,
+    "consultar mídias"
+  );
   return (payload.assets?.items ?? [])
     .filter(item => item.id)
     .slice(0, limit)
@@ -65,14 +96,23 @@ async function fetchImmichAssetIds(baseUrl: URL, apiKey: string, albumId?: strin
 
 async function downloadImmichPreview(baseUrl: URL, apiKey: string, assetId: string): Promise<Buffer> {
   const endpoint = new URL(`/api/assets/${encodeURIComponent(assetId)}/thumbnail?size=preview`, baseUrl);
-  const response = await fetch(endpoint, {
-    headers: { "x-api-key": apiKey },
-    signal: AbortSignal.timeout(15_000)
-  });
+  const response = await fetchImmich(
+    endpoint,
+    {
+      headers: { "x-api-key": apiKey },
+      signal: AbortSignal.timeout(15_000)
+    },
+    `baixar imagem ${assetId}`
+  );
   if (!response.ok) {
     throw new OperationError(502, `Falha ao baixar imagem ${assetId} do Immich (HTTP ${response.status})`);
   }
-  const data = Buffer.from(await response.arrayBuffer());
+  let data: Buffer;
+  try {
+    data = Buffer.from(await response.arrayBuffer());
+  } catch {
+    throw new OperationError(502, `Falha ao ler imagem ${assetId} do Immich`);
+  }
   if (!data.length || data.length > MAX_IMAGE_BYTES) {
     throw new OperationError(413, "Imagem do Immich excede o limite permitido");
   }

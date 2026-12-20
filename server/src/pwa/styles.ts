@@ -656,6 +656,18 @@ textarea:disabled {
   gap: 1.5rem;
 }
 
+.workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.workspace-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
 .section-header {
   display: flex;
   align-items: flex-end;
@@ -666,13 +678,6 @@ textarea:disabled {
 
 .panel {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 1.25rem 1.5rem;
-}
-
-.panel-alt {
-  background: var(--surface-alt);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 1.25rem 1.5rem;
@@ -828,25 +833,14 @@ textarea:disabled {
   flex-shrink: 0;
 }
 
-/* Photo grid */
-.photo-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 1rem;
-}
-
-.photo-slot {
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-  padding: 0.75rem;
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+/* Flat photo rows (no nested cards) */
+.photo-row {
+  align-items: center;
 }
 
 .photo-thumb {
-  width: 100%;
+  width: 84px;
+  flex-shrink: 0;
   aspect-ratio: 3 / 4;
   object-fit: cover;
   border-radius: var(--radius-sm);
@@ -1013,6 +1007,10 @@ td {
   .item-row {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .photo-row {
+    align-items: flex-start;
   }
 
   .mobile-nav {

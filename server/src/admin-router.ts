@@ -7,7 +7,7 @@
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import express from "express";
-import type { Request } from "express";
+import type { Request, RequestHandler } from "express";
 import { z } from "zod";
 import type { PrismaClient } from "./generated/client.ts";
 import type { Config } from "./config.ts";
@@ -75,26 +75,39 @@ export function adminRouter(database: PrismaClient, config: Config, auth: Auth):
   const largeJson = express.json({ limit: "12mb" });
   const rawImage = express.raw({ type: "image/*", limit: "10mb" });
 
-  async function requireUser(request: Request): Promise<string> {
-    const headers = new Headers();
-    if (request.headers.cookie) headers.set("cookie", request.headers.cookie);
-    const session = await auth.api.getSession({ headers });
-    if (!session) throw new OperationError(401, "Authentication required");
-    return session.user.id;
+  type AuthenticatedRequest = Request & { userId?: string };
+
+  const requireAuth: RequestHandler = async (request, _response, next) => {
+    try {
+      const headers = new Headers();
+      if (request.headers.cookie) headers.set("cookie", request.headers.cookie);
+      const session = await auth.api.getSession({ headers });
+      if (!session) throw new OperationError(401, "Authentication required");
+      (request as AuthenticatedRequest).userId = session.user.id;
+      next();
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  function authenticatedUserId(request: Request): string {
+    const userId = (request as AuthenticatedRequest).userId;
+    if (!userId) throw new OperationError(401, "Authentication required");
+    return userId;
   }
 
-  router.get("/me", async (request, response) => {
-    const userId = await requireUser(request);
+  router.get("/me", requireAuth, async (request, response) => {
+    const userId = authenticatedUserId(request);
     response.json(await getSessionMe(database, userId));
   });
 
-  router.get("/devices", async (request, response) => {
-    const userId = await requireUser(request);
+  router.get("/devices", requireAuth, async (request, response) => {
+    const userId = authenticatedUserId(request);
     response.json(await listDevices(database, { userId, scopes: new Set() }));
   });
 
-  router.post("/devices", smallJson, async (request, response) => {
-    const userId = await requireUser(request);
+  router.post("/devices", requireAuth, smallJson, async (request, response) => {
+    const userId = authenticatedUserId(request);
     const input = z.object({ familyId: z.uuid(), name: z.string().trim().min(1).max(80) }).parse(request.body);
     await authorizeFamily(database, { userId, scopes: new Set() }, input.familyId, true);
     const result = await provisionDevice(database, input.familyId, input.name);
@@ -102,8 +115,8 @@ export function adminRouter(database: PrismaClient, config: Config, auth: Auth):
     response.status(201).json(result);
   });
 
-  router.delete("/devices/:deviceId", async (request, response) => {
-    const userId = await requireUser(request);
+  router.delete("/devices/:deviceId", requireAuth, async (request, response) => {
+    const userId = authenticatedUserId(request);
     const id = z.uuid().parse(request.params.deviceId);
     const result = await database.device.updateMany({
       where: { id, family: { members: { some: { userId, role: "admin" } } } },
@@ -113,22 +126,22 @@ export function adminRouter(database: PrismaClient, config: Config, auth: Auth):
     response.status(204).end();
   });
 
-  router.get("/devices/:deviceId/state", async (request, response) => {
-    const userId = await requireUser(request);
+  router.get("/devices/:deviceId/state", requireAuth, async (request, response) => {
+    const userId = authenticatedUserId(request);
     const deviceId = z.uuid().parse(request.params.deviceId);
     response.json(await getDeviceState(database, { userId, scopes: new Set() }, deviceId));
   });
 
-  router.patch("/devices/:deviceId/settings", smallJson, async (request, response) => {
-    const userId = await requireUser(request);
+  router.patch("/devices/:deviceId/settings", requireAuth, smallJson, async (request, response) => {
+    const userId = authenticatedUserId(request);
     const deviceId = z.uuid().parse(request.params.deviceId);
     await authorizeDevice(database, { userId, scopes: new Set() }, deviceId, true);
     const input = deviceSettingsSchema.parse(request.body);
     response.json(await updateDeviceSettings(database, deviceId, input));
   });
 
-  router.post("/devices/:deviceId/widgets", smallJson, async (request, response) => {
-    const userId = await requireUser(request);
+  router.post("/devices/:deviceId/widgets", requireAuth, smallJson, async (request, response) => {
+    const userId = authenticatedUserId(request);
     const deviceId = z.uuid().parse(request.params.deviceId);
     await authorizeDevice(database, { userId, scopes: new Set() }, deviceId, true);
     const input = contentInput.parse(request.body);
@@ -136,8 +149,8 @@ export function adminRouter(database: PrismaClient, config: Config, auth: Auth):
     response.status(201).json(created);
   });
 
-  router.patch("/devices/:deviceId/widgets/:widgetId", smallJson, async (request, response) => {
-    const userId = await requireUser(request);
+  router.patch("/devices/:deviceId/widgets/:widgetId", requireAuth, smallJson, async (request, response) => {
+    const userId = authenticatedUserId(request);
     const deviceId = z.uuid().parse(request.params.deviceId);
     const widgetId = widgetIdParam.parse(request.params.widgetId);
     await authorizeDevice(database, { userId, scopes: new Set() }, deviceId, true);
@@ -145,16 +158,16 @@ export function adminRouter(database: PrismaClient, config: Config, auth: Auth):
     response.json(await updateContent(database, deviceId, widgetId, input));
   });
 
-  router.delete("/devices/:deviceId/widgets/:widgetId", async (request, response) => {
-    const userId = await requireUser(request);
+  router.delete("/devices/:deviceId/widgets/:widgetId", requireAuth, async (request, response) => {
+    const userId = authenticatedUserId(request);
     const deviceId = z.uuid().parse(request.params.deviceId);
     const widgetId = widgetIdParam.parse(request.params.widgetId);
     await authorizeDevice(database, { userId, scopes: new Set() }, deviceId, true);
     response.json(await removeContent(database, deviceId, widgetId));
   });
 
-  router.post("/devices/:deviceId/photos", rawImage, largeJson, async (request, response) => {
-    const userId = await requireUser(request);
+  router.post("/devices/:deviceId/photos", requireAuth, rawImage, largeJson, async (request, response) => {
+    const userId = authenticatedUserId(request);
     const deviceId = z.uuid().parse(request.params.deviceId);
     await authorizeDevice(database, { userId, scopes: new Set() }, deviceId, true);
 
@@ -179,8 +192,8 @@ export function adminRouter(database: PrismaClient, config: Config, auth: Auth):
     return response.status(201).json(created);
   });
 
-  router.patch("/devices/:deviceId/photos/:photoId", smallJson, async (request, response) => {
-    const userId = await requireUser(request);
+  router.patch("/devices/:deviceId/photos/:photoId", requireAuth, smallJson, async (request, response) => {
+    const userId = authenticatedUserId(request);
     const deviceId = z.uuid().parse(request.params.deviceId);
     const photoId = z.uuid().parse(request.params.photoId);
     await authorizeDevice(database, { userId, scopes: new Set() }, deviceId, true);
@@ -188,16 +201,16 @@ export function adminRouter(database: PrismaClient, config: Config, auth: Auth):
     response.json(await updatePhotoAnchor(database, deviceId, photoId, body.anchor));
   });
 
-  router.delete("/devices/:deviceId/photos/:photoId", async (request, response) => {
-    const userId = await requireUser(request);
+  router.delete("/devices/:deviceId/photos/:photoId", requireAuth, async (request, response) => {
+    const userId = authenticatedUserId(request);
     const deviceId = z.uuid().parse(request.params.deviceId);
     const photoId = z.uuid().parse(request.params.photoId);
     await authorizeDevice(database, { userId, scopes: new Set() }, deviceId, true);
     response.json(await removePhoto(database, deviceId, photoId));
   });
 
-  router.get("/devices/:deviceId/preview.png", async (request, response) => {
-    const userId = await requireUser(request);
+  router.get("/devices/:deviceId/preview.png", requireAuth, async (request, response) => {
+    const userId = authenticatedUserId(request);
     const deviceId = z.uuid().parse(request.params.deviceId);
     await authorizeDevice(database, { userId, scopes: new Set() }, deviceId);
 
@@ -262,15 +275,15 @@ export function adminRouter(database: PrismaClient, config: Config, auth: Auth):
     response.type("image/png").send(png);
   });
 
-  router.get("/families/:familyId/providers", async (request, response) => {
-    const userId = await requireUser(request);
+  router.get("/families/:familyId/providers", requireAuth, async (request, response) => {
+    const userId = authenticatedUserId(request);
     const familyId = z.uuid().parse(request.params.familyId);
     await authorizeFamily(database, { userId, scopes: new Set() }, familyId);
     response.json(await listFamilyProviders(database, config, familyId));
   });
 
-  router.get("/families/:familyId/providers/:kind", async (request, response) => {
-    const userId = await requireUser(request);
+  router.get("/families/:familyId/providers/:kind", requireAuth, async (request, response) => {
+    const userId = authenticatedUserId(request);
     const familyId = z.uuid().parse(request.params.familyId);
     const kind = providerKindSchema.parse(request.params.kind);
     await authorizeFamily(database, { userId, scopes: new Set() }, familyId);
@@ -280,21 +293,23 @@ export function adminRouter(database: PrismaClient, config: Config, auth: Auth):
     response.json(match);
   });
 
-  router.put("/families/:familyId/providers/:kind", largeJson, async (request, response) => {
-    const userId = await requireUser(request);
+  router.put("/families/:familyId/providers/:kind", requireAuth, largeJson, async (request, response) => {
+    const userId = authenticatedUserId(request);
     const familyId = z.uuid().parse(request.params.familyId);
+    const kind = providerKindSchema.parse(request.params.kind);
     await authorizeFamily(database, { userId, scopes: new Set() }, familyId, true);
-    response.json(await upsertFamilyProvider(database, familyId, request.params.kind, request.body));
+    response.json(await upsertFamilyProvider(database, familyId, kind, request.body));
   });
 
-  router.post("/families/:familyId/providers/:kind/sync", largeJson, async (request, response) => {
-    const userId = await requireUser(request);
+  router.post("/families/:familyId/providers/:kind/sync", requireAuth, largeJson, async (request, response) => {
+    const userId = authenticatedUserId(request);
     const familyId = z.uuid().parse(request.params.familyId);
+    const kind = providerKindSchema.parse(request.params.kind);
     await authorizeFamily(database, { userId, scopes: new Set() }, familyId, true);
     const body = request.body && typeof request.body === "object" && !Array.isArray(request.body)
       ? (request.body as Record<string, unknown>)
       : undefined;
-    response.json(await syncFamilyProvider(database, config, familyId, request.params.kind, body));
+    response.json(await syncFamilyProvider(database, config, familyId, kind, body));
   });
 
   return router;

@@ -25,6 +25,9 @@ function Read-DotEnvValue([string]$envPath, [string]$key) {
 
 $envFile = Join-Path $root '.env'
 $keystorePath = if ($env:K4_KEYSTORE_PATH) { $env:K4_KEYSTORE_PATH } else { Read-DotEnvValue $envFile 'K4_KEYSTORE_PATH' }
+if ($keystorePath -and -not [System.IO.Path]::IsPathRooted($keystorePath) -and -not (Test-Path -LiteralPath $keystorePath)) {
+    $keystorePath = Join-Path $root $keystorePath
+}
 $keystorePass = if ($env:K4_KEYSTORE_PASS) { $env:K4_KEYSTORE_PASS } else { Read-DotEnvValue $envFile 'K4_KEYSTORE_PASS' }
 
 $stage = Join-Path $root "tmp/kindlet-build-$([guid]::NewGuid())"
@@ -100,6 +103,11 @@ rm -f /tmp/pass.txt /tmp/sign.keystore
     $kualOut = Join-Path $outRoot 'kual/k4'
     New-Item -ItemType Directory -Force -Path $kualOut | Out-Null
     Copy-Item -Path (Join-Path $root 'wrapper-kindlet/kual/k4/*') -Destination $kualOut -Recurse -Force
+    foreach ($requiredKual in 'config.xml', 'menu.json', 'run-k4.sh') {
+        if (-not (Test-Path -LiteralPath (Join-Path $kualOut $requiredKual))) {
+            throw "Missing required KUAL file in package: $requiredKual"
+        }
+    }
     foreach ($file in Get-ChildItem -Path $kualOut -Recurse -File) {
         if ($file.Extension -in '.sh', '.xml', '.json') {
             $raw = [System.IO.File]::ReadAllText($file.FullName) -replace "`r`n", "`n"

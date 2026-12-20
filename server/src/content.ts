@@ -18,10 +18,10 @@ export type CardAnchor = z.infer<typeof cardAnchor>;
 
 export const contentType = z.enum(["agenda", "birthday", "weather", "week", "weekend", "notice", "list", "agent"]);
 export const contentInput = z.object({
-  page: z.string().min(1).max(48).default("home"),
+  page: z.string().trim().min(1).max(48).default("home"),
   type: contentType,
-  title: z.string().min(1).max(50),
-  lines: z.array(z.string().min(1).max(100)).max(12),
+  title: z.string().trim().min(1).max(50),
+  lines: z.array(z.string().trim().max(100)).max(12).transform(items => items.filter(Boolean)),
   priority: z.boolean().default(false),
   validFrom: epoch.default(0),
   validUntil: epoch.default(0),

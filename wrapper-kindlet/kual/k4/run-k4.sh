@@ -20,6 +20,7 @@ fi
 MODE="kindlet"
 FRAMEWORK_STOPPED=0
 CVM_STOPPED=0
+CHILD_PID=""
 
 for arg in "$@"; do
     case "$arg" in
@@ -35,6 +36,20 @@ log_msg() {
 
 cleanup() {
     trap - EXIT INT TERM
+    if [ -n "${CHILD_PID}" ] && kill -0 "${CHILD_PID}" 2>/dev/null; then
+        log_msg "Stopping k4-kindler (pid=${CHILD_PID})"
+        kill -TERM "${CHILD_PID}" 2>/dev/null || true
+        WAIT_COUNT=0
+        while [ "${WAIT_COUNT}" -lt 5 ] && kill -0 "${CHILD_PID}" 2>/dev/null; do
+            sleep 1
+            WAIT_COUNT=$((WAIT_COUNT + 1))
+        done
+        if kill -0 "${CHILD_PID}" 2>/dev/null; then
+            kill -KILL "${CHILD_PID}" 2>/dev/null || true
+        fi
+        wait "${CHILD_PID}" 2>/dev/null || true
+        CHILD_PID=""
+    fi
     if [ -x /usr/bin/lipc-set-prop ]; then
         /usr/bin/lipc-set-prop com.lab126.powerd preventScreenSaver 0 >/dev/null 2>&1 || true
     fi
@@ -47,8 +62,6 @@ cleanup() {
         /etc/init.d/framework start >> "${LOG_FILE}" 2>&1 || true
     fi
     if [ -w /proc/keypad ]; then
-        echo "send 139" > /proc/keypad 2>/dev/null || true
-        sleep 1
         echo "send 139" > /proc/keypad 2>/dev/null || true
     fi
     log_msg "k4 wrapper exited cleanly"
@@ -84,7 +97,10 @@ elif [ "${K4_STOP_CVM:-1}" = "1" ]; then
 fi
 
 log_msg "Launching ${BIN} (mode=${MODE})"
-"${BIN}" "${BUNDLE}" </dev/null >> "${LOG_FILE}" 2>&1
+"${BIN}" "${BUNDLE}" </dev/null >> "${LOG_FILE}" 2>&1 &
+CHILD_PID=$!
+wait "${CHILD_PID}"
 RC=$?
+CHILD_PID=""
 log_msg "k4-kindler exited with code ${RC}"
 exit "${RC}"

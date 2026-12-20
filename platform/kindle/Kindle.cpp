@@ -280,6 +280,46 @@ private:
     bool chargingState;
     unsigned wakeCount;
 };
+class RtcWakeScheduler {
+public:
+    explicit RtcWakeScheduler(unsigned seconds)
+        : wakeSeconds(seconds), hasDeadline(false), nextScheduleAt(), lastWallTime(std::time(nullptr)) {
+        if (wakeSeconds > 0) {
+            arm(Clock::now());
+        }
+    }
+    static unsigned configuredSeconds() {
+        const char* rtcWakeEnv = std::getenv("K4_RTC_WAKE_SECONDS");
+        if (!rtcWakeEnv || !*rtcWakeEnv) return 0;
+        return static_cast<unsigned>(std::strtoul(rtcWakeEnv, nullptr, 10));
+    }
+    bool pollAndCheckResume(Clock::time_point now, std::time_t wallNow) {
+        bool resumed = false;
+        if (lastWallTime > 0 && wallNow > lastWallTime && (wallNow - lastWallTime) >= 5) {
+            resumed = true;
+        }
+        lastWallTime = wallNow;
+        if (wakeSeconds > 0 && (resumed || (hasDeadline && now >= nextScheduleAt))) {
+            arm(now);
+        }
+        return resumed;
+    }
+    void scheduleNextCycle(Clock::time_point now) {
+        if (wakeSeconds > 0) {
+            arm(now);
+        }
+    }
+private:
+    void arm(Clock::time_point now) {
+        PowerPolicy::scheduleRtcWake(wakeSeconds);
+        nextScheduleAt = now + std::chrono::seconds(wakeSeconds);
+        hasDeadline = true;
+    }
+    unsigned wakeSeconds;
+    bool hasDeadline;
+    Clock::time_point nextScheduleAt;
+    std::time_t lastWallTime;
+};
 class Viewer {
 public:
     explicit Viewer(const k4::Bundle& bundle) : state{}, deadlines{
@@ -396,6 +436,7 @@ int run(int count, char** arguments) {
     Viewer viewer(bundle);
     PowerPolicy power;
     PowerGuard powerGuard;
+    RtcWakeScheduler rtcWake(RtcWakeScheduler::configuredSeconds());
     power.sample();
     bool online = false;
     auto composeAndPresent = [&]() {
@@ -459,44 +500,42 @@ int run(int count, char** arguments) {
             }
             PowerPolicy::setWifiEnabled(false);
             syncAt = Clock::now() + std::chrono::seconds(bundle.nextSyncSeconds());
+            rtcWake.scheduleNextCycle(Clock::now());
         }
         if (!pending.valid() && Clock::now() >= syncAt && std::getenv("K4_ENDPOINT")) {
             power.sample();
             if (!power.permitsNetwork()) {
                 syncAt = Clock::now() + std::chrono::minutes(30);
-                continue;
-            }
-            PowerPolicy::setWifiEnabled(true);
-            const auto tag = bundle.entityTag();
-            const auto telemetry = power.telemetry();
-            const auto events = journal.batch();
-            const auto sent = journal.count();
-            pending = std::async(std::launch::async, [&cache, tag, telemetry, events, sent]() -> SyncResult {
-                const auto transport = k4::Transport();
-                const auto fresh = transport.synchronize(cache, tag);
-                if (fresh.entityTag() != tag) {
-                    try { transport.event(appliedEvent(fresh)); }
+                rtcWake.scheduleNextCycle(Clock::now());
+            } else {
+                PowerPolicy::setWifiEnabled(true);
+                const auto tag = bundle.entityTag();
+                const auto telemetry = power.telemetry();
+                const auto events = journal.batch();
+                const auto sent = journal.count();
+                pending = std::async(std::launch::async, [&cache, tag, telemetry, events, sent]() -> SyncResult {
+                    const auto transport = k4::Transport();
+                    const auto fresh = transport.synchronize(cache, tag);
+                    if (fresh.entityTag() != tag) {
+                        try { transport.event(appliedEvent(fresh)); }
+                        catch (const std::exception& error) { std::cerr << error.what() << '\n'; }
+                    }
+                    try { transport.event(telemetryEvent(fresh, telemetry)); }
                     catch (const std::exception& error) { std::cerr << error.what() << '\n'; }
-                }
-                try { transport.event(telemetryEvent(fresh, telemetry)); }
-                catch (const std::exception& error) { std::cerr << error.what() << '\n'; }
-                try {
-                    if (sent) transport.event(events);
-                    return SyncResult{fresh, sent, true};
-                } catch (const std::exception& error) {
-                    std::cerr << error.what() << '\n';
-                    return SyncResult{fresh, 0, true};
-                }
-            });
+                    try {
+                        if (sent) transport.event(events);
+                        return SyncResult{fresh, sent, true};
+                    } catch (const std::exception& error) {
+                        std::cerr << error.what() << '\n';
+                        return SyncResult{fresh, 0, true};
+                    }
+                });
+            }
         }
 #endif
-        const char* rtcWakeEnv = std::getenv("K4_RTC_WAKE_SECONDS");
-        if (rtcWakeEnv && *rtcWakeEnv) {
-            const unsigned wakeSeconds = static_cast<unsigned>(std::strtoul(rtcWakeEnv, nullptr, 10));
-            if (wakeSeconds > 0 && PowerPolicy::scheduleRtcWake(wakeSeconds)) {
-                display.forceFullRefresh();
-                composeAndPresent();
-            }
+        if (rtcWake.pollAndCheckResume(Clock::now(), std::time(nullptr))) {
+            display.forceFullRefresh();
+            composeAndPresent();
         }
     }
     PowerPolicy::setWifiEnabled(false);
