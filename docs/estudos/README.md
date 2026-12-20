@@ -22,6 +22,7 @@
 
 - **Páginas de estudo:** [PortaRetrato.html](PortaRetrato.html), [Prova.html](Prova.html), [Teste.html](Teste.html)
 - **Script de verificação visual:** [VerifyPreview.py](VerifyPreview.py)
+- **Liquid Glass (ideias, descobertas e decisões):** [liquid-glass.md](liquid-glass.md) — referência dos cartões oblongos, motor reutilizável e grade configurável.
 - **Capturas e recortes:** [amplo.png](amplo.png), [aniversario.png](aniversario.png), [grande.png](grande.png), [livre.png](livre.png), [medio.png](medio.png), [panorama.png](panorama.png), [pequeno.png](pequeno.png), [prova-1.png](prova-1.png), [prova-2.png](prova-2.png), [tempo.png](tempo.png), [view320.png](view320.png), [view736.png](view736.png), [01-familia.jpg](01-familia.jpg), [02-passeio.jpg](02-passeio.jpg)
 
 ## 3. Fluxo familiar e checagem responsiva (`plan-kindle/`)

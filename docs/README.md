@@ -15,10 +15,12 @@ Ponto central de navegação de `docs/`. Todo documento do repositório deve ser
   - [specs/server/spec.md](specs/server/spec.md) · [plan.md](specs/server/plan.md) — servidor TypeScript, Prisma SQLite WAL, MCP, renderização Liquid Glass, APIs `/v1/admin/*` e provedores (`implemented`).
   - [specs/dashboard-pwa/spec.md](specs/dashboard-pwa/spec.md) · [plan.md](specs/dashboard-pwa/plan.md) — Dashboard PWA *Operate*, `/login`, `/consent` e editor visual `600×800` (`implemented`).
   - [specs/kindle-client/spec.md](specs/kindle-client/spec.md) · [plan.md](specs/kindle-client/plan.md) · [usage.md](specs/kindle-client/usage.md) — cliente nativo C++ e HAL K4B/K3 (`implemented`).
+  - [specs/liquid-glass/spec.md](specs/liquid-glass/spec.md) · [plan.md](specs/liquid-glass/plan.md) — motor reutilizável de vidro para cartões oblongos e grade configurável (`approved`).
   - [specs/kindlet-cpp-wrapper/spec.md](specs/kindlet-cpp-wrapper/spec.md) · [plan.md](specs/kindlet-cpp-wrapper/plan.md) — wrapper Kindlet (J2ME / KDK 1.0) e fallback KUAL (`implemented`).
 
 ## ADRs (`docs/adr/`)
 - [adr/0001-kindlet-native-bridge.md](adr/0001-kindlet-native-bridge.md) — decisão aceita: subprocesso nativo (`Runtime.exec` + redirecionamento de stdio para logs) + fallback co-empacotado via KUAL (`accepted`).
+- [adr/0003-liquid-glass-engine.md](adr/0003-liquid-glass-engine.md) — motor de vidro com fonte única de tokens (TypeScript), cabeçalhos C++ e CSS gerados (`accepted`).
 - [adr/0002-product-rename-kalendar.md](adr/0002-product-rename-kalendar.md) — rebranding para Kalendar (Kindle Kalendar): o que muda na interface e o que permanece como contrato técnico (`accepted`).
 
 ## Guias operacionais
