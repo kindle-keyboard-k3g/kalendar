@@ -1,7 +1,7 @@
 # Spec: Dashboard PWA & Auth UI (`impeccable` Operate)
 
 - **Status:** `approved` (2026-12-19)
-- **Superfície:** **Operate** (administração familiar diária, PT-BR)
+- **Superfície:** **Operate** (administração diária, PT-BR)
 - **Referências:** [Visão geral do produto](../../product-overview.md) · [Spec `server`](../server/spec.md) · [Estudos visuais](../../estudos/README.md)
 
 ## Contexto e objetivo

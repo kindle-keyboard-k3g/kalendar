@@ -18,7 +18,7 @@ Transformar Kindles antigos em **displays e-ink de parede**, gerenciados remotam
    - **Better Auth** + **Better Auth MCP** (OAuth 2.1).
    - **Servidor MCP** com **SDK oficial TypeScript v2** (Streamable HTTP) + **Zod 4** — ferramentas declarativas (`list_devices`, `get_device_status`, `list_pages`, `get_current_page`, `set_current_page`, `create_widget`, `update_widget`, `remove_widget`, `publish_notification`, `schedule_content`, `publish_image`, `enqueue_content`, `refresh_device`, `get_widget_interactions`), sem execução de código arbitrário no Kindle.
    - Publicação: **HTTPS público autenticado via Cloudflare + Dokploy** (hostnames separados para Dashboard e MCP; Kindles comunicam na rede local).
-   - **Multiusuário** com grupos familiares e permissões (admin, familiares, convidados, agentes, dispositivo).
+   - **Multiusuário** com contas isoladas e permissões (admin, usuários, convidados, agentes, dispositivo).
 3. **Dashboard PWA:**
    - Gerencia múltiplos Kindles, editor visual fiel à resolução e 16 tons de cinza, camadas, slideshows, uploads, telemetria, políticas de energia e permissões.
 

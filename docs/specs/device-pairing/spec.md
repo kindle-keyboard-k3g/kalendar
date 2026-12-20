@@ -14,4 +14,4 @@ O primeiro uso em uma rede Wi-Fi já configurada vincula um Kindle à família. 
 
 ## Limites
 
-Sem provisionamento de Wi-Fi, alteração de firmware, acesso irrestrito à biblioteca Google Fotos, publicação de dados familiares fora do painel ou alteração de livros. Uma autorização negada mantém o último conteúdo local válido.
+Sem provisionamento de Wi-Fi, alteração de firmware, acesso irrestrito à biblioteca Google Fotos, publicação de dados pessoais fora do painel ou alteração de livros. Uma autorização negada mantém o último conteúdo local válido.

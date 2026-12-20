@@ -35,6 +35,7 @@ Renomear tudo que é **visível ao usuário** ou é **metadado de produto**. Man
 - **Domínio de deploy:** `k4.konexaplatform.xyz` (URL pública, callback OAuth e registro DNS). Trocar exige mudança de DNS, de cliente OAuth e de reimplantação; é decisão de infraestrutura separada.
 - **Cliente OAuth e endpoint de pareamento:** `k4-kindler`, `/k4/token`, `k4-device-grant`. Dispositivos pareados dependem deles.
 - **Identificadores de código e build:** namespace C++ `k4::`, arquivos `k4/*.hpp`, alvos CMake `k4-simulator`, nome de imagem Docker, `org.k4.kindlet` (classe principal referenciada pelo manifesto). Mudar exige renomear artefatos; é trabalho separado, sem ganho para o usuário.
+- **Rotas e modelo de dados de conta:** `/v1/admin/families/…` e o modelo `Family`/`familyId`. Renomear muda a API e o schema; fica para a etapa com migração.
 - **Histórico:** migrações Prisma existentes e dados em banco. Cookies, chaves de `localStorage` e tabelas não mudam (renomear desloga usuários).
 
 ## Descrição do produto
