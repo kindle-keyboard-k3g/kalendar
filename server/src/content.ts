@@ -10,6 +10,7 @@ import { renderCard } from "./render.ts";
 import { encodeBundle, SCREEN_HEIGHT, SCREEN_WIDTH } from "./bundle.ts";
 import { DETAIL_MAX_HEIGHT, DETAIL_MAX_WIDTH } from "./design.ts";
 import { calculateSync, signalSchema } from "./policy.ts";
+import { defaultWidgetRegistry } from "./widgets/registry.ts";
 import type { ContentWidget, Device, Photo } from "./generated/client.ts";
 
 const epoch = z.number().int().min(0).max(2147483647);
@@ -37,16 +38,16 @@ export const gridConfigSchema = z.object({
 export type GridConfig = z.infer<typeof gridConfigSchema>;
 export const DEFAULT_GRID: GridConfig = { cols: 3, rows: 6, gap: 10 };
 
-export const defaultSpans = {
-  agenda: { colSpan: 2, rowSpan: 1 },
-  birthday: { colSpan: 2, rowSpan: 2 },
-  weather: { colSpan: 1, rowSpan: 1 },
-  week: { colSpan: 2, rowSpan: 3 },
-  weekend: { colSpan: 2, rowSpan: 3 },
-  notice: { colSpan: 3, rowSpan: 1 },
-  list: { colSpan: 2, rowSpan: 2 },
-  agent: { colSpan: 2, rowSpan: 2 }
-} as const;
+export const defaultSpans: Record<z.infer<typeof contentType>, { readonly colSpan: number; readonly rowSpan: number }> = {
+  agenda: defaultWidgetRegistry.get("agenda").defaultSpan,
+  birthday: defaultWidgetRegistry.get("birthday").defaultSpan,
+  weather: defaultWidgetRegistry.get("weather").defaultSpan,
+  week: defaultWidgetRegistry.get("week").defaultSpan,
+  weekend: defaultWidgetRegistry.get("weekend").defaultSpan,
+  notice: defaultWidgetRegistry.get("notice").defaultSpan,
+  list: defaultWidgetRegistry.get("list").defaultSpan,
+  agent: defaultWidgetRegistry.get("agent").defaultSpan
+};
 
 export function resolveGridCellGeometry(
   grid: GridConfig,

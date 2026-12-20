@@ -17,6 +17,7 @@ import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./bundle.ts";
 import { cardAnchor, contentInput, resolveCardGeometry, resolveDetailGeometry } from "./content.ts";
 import { renderCardPreview } from "./render.ts";
 import { setLivePreview } from "./live-preview.ts";
+import { defaultWidgetRegistry } from "./widgets/registry.ts";
 import {
   authorizeDevice,
   authorizeFamily,
@@ -125,6 +126,10 @@ export function adminRouter(database: PrismaClient, config: Config, auth: Auth):
   router.get("/me", requireAuth, async (request, response) => {
     const userId = authenticatedUserId(request);
     response.json(await getSessionMe(database, userId));
+  });
+
+  router.get("/widgets/catalog", requireAuth, (_request, response) => {
+    response.json(defaultWidgetRegistry.list());
   });
 
   router.post("/pairing", requireAuth, reviewLimit, smallJson, async (request, response) => {
