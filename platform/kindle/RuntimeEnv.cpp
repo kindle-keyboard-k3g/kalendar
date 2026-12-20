@@ -60,7 +60,7 @@ bool loadEnvFile(const std::string& path) {
     std::string line;
     while (std::getline(file, line)) {
         line = trim(line);
-        if (line.empty() || line[0] == '#') continue;
+        if (line.empty() || line[0] == '#' || line[0] == ';' || line[0] == '[') continue;
         if (line.compare(0, 7, "export ") == 0) {
             line = trim(line.substr(7));
         }

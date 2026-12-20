@@ -961,6 +961,71 @@ async function loadProviders() {
   renderEnergy();
 }
 
+let livePreviewActive = false;
+let livePreviewTimer = null;
+
+function sendLivePreview(deviceId, active, useKeepalive) {
+  if (!deviceId) return Promise.resolve();
+  const url = "/v1/admin/devices/" + encodeURIComponent(deviceId) + "/live-preview";
+  const body = JSON.stringify({ active: Boolean(active) });
+  return fetch(url, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body,
+    keepalive: Boolean(useKeepalive)
+  }).catch(() => {});
+}
+
+function updateLivePreviewButton() {
+  const btn = el("live-preview-btn");
+  if (!btn) return;
+  btn.setAttribute("aria-pressed", livePreviewActive ? "true" : "false");
+  btn.textContent = livePreviewActive ? "Ao vivo: ON" : "Ao vivo no Kindle";
+  btn.classList.toggle("btn-primary", livePreviewActive);
+  btn.classList.toggle("btn-secondary", !livePreviewActive);
+}
+
+function setLivePreviewEnabled(enabled) {
+  if (livePreviewTimer) {
+    clearInterval(livePreviewTimer);
+    livePreviewTimer = null;
+  }
+  livePreviewActive = Boolean(enabled && state.selectedDeviceId);
+  updateLivePreviewButton();
+  if (!state.selectedDeviceId) return;
+  sendLivePreview(state.selectedDeviceId, livePreviewActive, !livePreviewActive);
+  if (livePreviewActive) {
+    livePreviewTimer = setInterval(() => {
+      if (document.visibilityState === "visible" && state.selectedDeviceId) {
+        sendLivePreview(state.selectedDeviceId, true, false);
+      }
+    }, 30000);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const btn = el("live-preview-btn");
+  if (btn) {
+    btn.addEventListener("click", () => setLivePreviewEnabled(!livePreviewActive));
+  }
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (!livePreviewActive || !state.selectedDeviceId) return;
+  if (document.visibilityState === "hidden") {
+    sendLivePreview(state.selectedDeviceId, false, true);
+  } else {
+    sendLivePreview(state.selectedDeviceId, true, false);
+  }
+});
+
+window.addEventListener("beforeunload", () => {
+  if (livePreviewActive && state.selectedDeviceId) {
+    sendLivePreview(state.selectedDeviceId, false, true);
+  }
+});
+
 async function loadDeviceState() {
   if (!state.selectedDeviceId) {
     state.deviceState = null;

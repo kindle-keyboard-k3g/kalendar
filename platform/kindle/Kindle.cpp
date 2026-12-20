@@ -900,7 +900,7 @@ int main(int count, char** arguments) {
     try {
         const bool e2e = envEnabled("K4_E2E");
         if (!e2e) {
-            k4::loadEnvFile("/mnt/us/k4/env.sh");
+            k4::loadEnvFile("/mnt/us/k4/kalendar.ini");
             k4::ensureRuntimeDirs("/mnt/us/k4");
             k4::unlockInputDevices();
         }

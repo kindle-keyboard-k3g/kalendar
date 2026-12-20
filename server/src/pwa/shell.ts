@@ -148,7 +148,10 @@ export const PWA_SHELL_HTML = `<!doctype html>
             <article class="panel eink-frame-wrap" aria-label="Prévia da tela do Kindle">
               <div class="panel-header">
                 <h2>Tela 600×800 (16 tons)</h2>
-                <span id="preview-rev-badge" class="badge tabular">Rev. 0</span>
+                <div class="row-actions">
+                  <button type="button" id="live-preview-btn" class="btn btn-secondary btn-sm" aria-pressed="false">Ao vivo no Kindle</button>
+                  <span id="preview-rev-badge" class="badge tabular">Rev. 0</span>
+                </div>
               </div>
 
               <div class="eink-frame">

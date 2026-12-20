@@ -27,6 +27,32 @@ std::size_t receive(void* data, std::size_t unit, std::size_t count, void* conte
     const auto length = unit * count;
     const auto start = static_cast<const std::uint8_t*>(data);
     bytes.insert(bytes.end(), start, start + length);
+struct ResponseHeaders {
+    std::string etag;
+    bool livePreview = false;
+    unsigned nextPollSec = 0;
+};
+size_t receiveHeader(char* data, size_t size, size_t count, void* destination) {
+    const size_t length = size * count;
+    auto& headers = *static_cast<ResponseHeaders*>(destination);
+    const std::string line(data, length);
+    const auto colon = line.find(':');
+    if (colon == std::string::npos) return length;
+    std::string name = line.substr(0, colon + 1);
+    std::transform(name.begin(), name.end(), name.begin(), [](unsigned char value) {
+        return static_cast<char>(std::tolower(static_cast<unsigned char>(value)));
+    });
+    const auto first = line.find_first_not_of(" \t", colon + 1);
+    if (first == std::string::npos) return length;
+    const auto last = line.find_last_not_of("\r\n \t");
+    if (last < first) return length;
+    const std::string val = line.substr(first, last - first + 1);
+    if (name == "etag:") headers.etag = val;
+    else if (name == "x-k4-live-preview:") headers.livePreview = (val == "1");
+    else if (name == "x-k4-next-poll-sec:") {
+        const long parsed = std::strtol(val.c_str(), nullptr, 10);
+        if (parsed >= 1 && parsed <= 86400) headers.nextPollSec = static_cast<unsigned>(parsed);
+    }
     return length;
 }
 class Response {
@@ -65,6 +91,32 @@ std::size_t receiveHeader(char* data, std::size_t unit, std::size_t count, void*
     if (name != "etag:") return length;
     const auto first = line.find_first_not_of(" \t", 5);
     if (first != std::string::npos) entityTag = line.substr(first, line.find_last_not_of("\r\n \t") - first + 1);
+struct ResponseHeaders {
+    std::string etag;
+    bool livePreview = false;
+    unsigned nextPollSec = 0;
+};
+size_t receiveHeader(char* data, size_t size, size_t count, void* destination) {
+    const size_t length = size * count;
+    auto& headers = *static_cast<ResponseHeaders*>(destination);
+    const std::string line(data, length);
+    const auto colon = line.find(':');
+    if (colon == std::string::npos) return length;
+    std::string name = line.substr(0, colon + 1);
+    std::transform(name.begin(), name.end(), name.begin(), [](unsigned char value) {
+        return static_cast<char>(std::tolower(static_cast<unsigned char>(value)));
+    });
+    const auto first = line.find_first_not_of(" \t", colon + 1);
+    if (first == std::string::npos) return length;
+    const auto last = line.find_last_not_of("\r\n \t");
+    if (last < first) return length;
+    const std::string val = line.substr(first, last - first + 1);
+    if (name == "etag:") headers.etag = val;
+    else if (name == "x-k4-live-preview:") headers.livePreview = (val == "1");
+    else if (name == "x-k4-next-poll-sec:") {
+        const long parsed = std::strtol(val.c_str(), nullptr, 10);
+        if (parsed >= 1 && parsed <= 86400) headers.nextPollSec = static_cast<unsigned>(parsed);
+    }
     return length;
 }
 Response request(const std::string& url, const std::string& credential, const std::string& tag, const std::string& body) {
@@ -76,7 +128,7 @@ Response request(const std::string& url, const std::string& credential, const st
     if (!body.empty()) headers = curl_slist_append(headers, "Content-Type: application/json");
     std::unique_ptr<curl_slist, decltype(&curl_slist_free_all)> guard(headers, curl_slist_free_all);
     Incoming incoming{{}, credential.empty() ? 4096u : 16u * 1024 * 1024};
-    std::string responseTag;
+    ResponseHeaders responseHeaders{};
     curl_easy_setopt(handle.get(), CURLOPT_URL, url.c_str());
     curl_easy_setopt(handle.get(), CURLOPT_HTTPHEADER, headers);
     curl_easy_setopt(handle.get(), CURLOPT_CONNECTTIMEOUT, 5L);
@@ -90,7 +142,7 @@ Response request(const std::string& url, const std::string& credential, const st
     curl_easy_setopt(handle.get(), CURLOPT_WRITEFUNCTION, receive);
     curl_easy_setopt(handle.get(), CURLOPT_WRITEDATA, &incoming);
     curl_easy_setopt(handle.get(), CURLOPT_HEADERFUNCTION, receiveHeader);
-    curl_easy_setopt(handle.get(), CURLOPT_HEADERDATA, &responseTag);
+    curl_easy_setopt(handle.get(), CURLOPT_HEADERDATA, &responseHeaders);
     if (!body.empty()) curl_easy_setopt(handle.get(), CURLOPT_POSTFIELDS, body.c_str());
     const auto result = curl_easy_perform(handle.get());
     if (result != CURLE_OK) throw std::runtime_error(std::string("network request failed: ") + curl_easy_strerror(result));
@@ -100,7 +152,7 @@ Response request(const std::string& url, const std::string& credential, const st
     curl_easy_getinfo(handle.get(), CURLINFO_CONTENT_TYPE, &mime);
     if (status == 200 && body.empty() && (!mime || std::string(mime) != "application/octet-stream"))
         throw std::runtime_error("unexpected bundle content type");
-    return Response(status, std::move(incoming.bytes), std::move(responseTag));
+    return Response(status, std::move(incoming.bytes), std::move(responseHeaders.etag));
 }
 }
 std::string serverEndpoint() {
