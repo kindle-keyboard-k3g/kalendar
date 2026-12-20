@@ -1,7 +1,7 @@
 /**
  * @file KindleProfile
  * @purpose Model common legacy Kindle input codes and framebuffer pixel packing.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 1.0.0
  */

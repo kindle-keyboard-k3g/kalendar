@@ -1,7 +1,7 @@
 /**
  * @file ClientTests
  * @purpose Test binary validation, composition, offline retention, and OTA updater primitives.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-20
  * @version 1.1.0
  */

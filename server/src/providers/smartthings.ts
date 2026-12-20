@@ -1,7 +1,7 @@
 /**
  * @file smartthings.ts
  * @purpose Evaluate SmartThings webhook payloads or manual signals and update family devices.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */

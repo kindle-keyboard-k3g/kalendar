@@ -1,11 +1,11 @@
 {
   "items": [
     {
-      "name": "k4 Painel Familiar",
+      "name": "Kindle Kalendar",
       "priority": 0,
       "items": [
         {
-          "name": "Iniciar k4",
+          "name": "Iniciar Kalendar",
           "priority": 1,
           "action": "/mnt/us/extensions/k4/run-k4.sh",
           "params": "--kual",
@@ -13,7 +13,7 @@
           "status": false
         },
         {
-          "name": "Iniciar k4 (Sem Framework)",
+          "name": "Iniciar Kalendar (Sem Framework)",
           "priority": 2,
           "action": "/mnt/us/extensions/k4/run-k4.sh",
           "params": "--framework-stop",

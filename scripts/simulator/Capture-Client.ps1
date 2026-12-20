@@ -1,7 +1,7 @@
 <#
 @file Capture-Client
 @purpose Generate 600x800 PNG captures using the isolated client container.
-@author k4 contributors
+@author Kalendar contributors
 @date 2026-12-19
 @version 1.0.0
 #>

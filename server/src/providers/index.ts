@@ -1,7 +1,7 @@
 /**
  * @file index.ts
  * @purpose Manage persisted family provider configurations and dispatch provider syncs.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */

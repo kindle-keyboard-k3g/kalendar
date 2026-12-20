@@ -1,7 +1,7 @@
 #!/bin/sh
 # @file run-k4.sh
 # @purpose Minimal rollback-guard launcher for k4-kindler (runtime env/dirs/framework live in C++).
-# @author k4 contributors
+# @author Kalendar contributors
 # @date 2026-12-20
 # @version 2.0.0
 

@@ -1,7 +1,7 @@
 /**
  * @file updates.test.ts
  * @purpose Verify semver logic, release validation, admin/device HTTP update endpoints, and admin CLI publish-update.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-20
  * @version 0.1.0
  */

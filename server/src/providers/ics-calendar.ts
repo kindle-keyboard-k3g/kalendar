@@ -1,7 +1,7 @@
 /**
  * @file ics-calendar.ts
  * @purpose Parse .ics calendar feeds into agenda, birthday, week, and weekend widgets.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */
@@ -172,7 +172,7 @@ function isSameUtcDay(a: Date, b: Date): boolean {
   );
 }
 
-/** Convert parsed ICS events into k4 declarative ContentInput widgets. */
+/** Convert parsed ICS events into Kalendar declarative ContentInput widgets. */
 export function buildWidgetsFromIcs(
   events: ParsedIcsEvent[],
   options: { page: string; anchor: CardAnchor; now?: Date; horizonDays?: number }

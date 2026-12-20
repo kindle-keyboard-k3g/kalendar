@@ -1,7 +1,7 @@
 /**
  * @file UpdateTransport
  * @purpose Provide streaming HTTPS/HTTP transport for server and GitHub Releases update sources.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-20
  * @version 1.0.0
  */

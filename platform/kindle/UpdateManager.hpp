@@ -1,7 +1,7 @@
 /**
  * @file UpdateManager
  * @purpose Orchestrate update discovery, verification, atomic staging, startup verification, and rollback.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-20
  * @version 1.0.0
  */

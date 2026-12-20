@@ -1,7 +1,7 @@
 /**
  * @file render.ts
  * @purpose Composite photographs and frosted-glass information cards in sixteen grayscale levels.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.2.0
  */

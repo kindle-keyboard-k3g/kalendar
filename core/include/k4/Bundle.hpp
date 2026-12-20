@@ -1,7 +1,7 @@
 /**
  * @file Bundle
  * @purpose Validate server bundles and compose cached views.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 1.0.0
  */

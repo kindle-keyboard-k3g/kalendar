@@ -1,7 +1,7 @@
 /**
  * @file Transport
  * @purpose Bound network requests and enforce validated HTTPS.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 1.0.0
  */

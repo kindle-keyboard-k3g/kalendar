@@ -1,7 +1,7 @@
 /**
  * @file policy.ts
  * @purpose Compute an adaptive, bounded energy policy from operational signals and hourly activity.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.2.0
  */

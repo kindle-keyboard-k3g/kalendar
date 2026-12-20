@@ -1,7 +1,7 @@
 /**
  * @file login-pages.ts
  * @purpose Provide styled PT-BR authentication (/login) and OAuth consent (/consent) pages sharing the Operate design system.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.2.0
  */
@@ -29,7 +29,7 @@ export const loginPage = `<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#164d45">
-  <title>Entrar — k4</title>
+  <title>Entrar — Kalendar</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/assets/icons/app-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/styles.css">
@@ -39,7 +39,7 @@ export const loginPage = `<!doctype html>
     <section class="auth-panel" aria-labelledby="login-heading">
       <div class="auth-brand">
         ${ICON_FRAME}
-        <span class="auth-brand-name">k4 • Porta-Retratos Familiar</span>
+        <span class="auth-brand-name">Kalendar • Porta-Retratos Familiar</span>
       </div>
       <h1 id="login-heading">Entrar na conta da família</h1>
       <p class="muted">Acesse o painel para atualizar fotos, balões de aviso e energia do Kindle.</p>
@@ -178,7 +178,7 @@ export const loginPage = `<!doctype html>
           const data = await response.json();
           location.assign(data.url || '/');
         } catch (_err) {
-          showError('Falha de conexão com o servidor k4. Verifique sua rede local.');
+          showError('Falha de conexão com o servidor Kalendar. Verifique sua rede local.');
         } finally {
           submitBtn.disabled = false;
           submitBtn.textContent = 'Entrar no painel';
@@ -199,7 +199,7 @@ export const consentPage = `<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#164d45">
-  <title>Permissões de acesso — k4</title>
+  <title>Permissões de acesso — Kalendar</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/assets/icons/app-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/styles.css">
@@ -209,7 +209,7 @@ export const consentPage = `<!doctype html>
     <section class="auth-panel" aria-labelledby="consent-heading">
       <div class="auth-brand">
         ${ICON_SHIELD}
-        <span class="auth-brand-name">k4 • Autorização de Acesso</span>
+        <span class="auth-brand-name">Kalendar • Autorização de Acesso</span>
       </div>
       <h1 id="consent-heading">Autorizar aplicativo conectado</h1>
       <p class="muted">

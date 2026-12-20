@@ -1,7 +1,7 @@
 /**
  * @file device-events.ts
  * @purpose Validate and atomically record deduplicated operational events with hourly aggregation.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.2.0
  */

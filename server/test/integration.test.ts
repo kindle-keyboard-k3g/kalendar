@@ -1,7 +1,7 @@
 /**
  * @file integration.test.ts
  * @purpose Verify HTTP device sync, DeviceHour aggregation, admin CRUD, preview PNG, 409 overflow, providers, and SmartThings.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.2.0
  */

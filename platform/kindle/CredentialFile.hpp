@@ -1,4 +1,4 @@
-/** Store one private k4 device credential in the owner's protected filesystem. */
+/** Store one private Kalendar device credential in the owner's protected filesystem. */
 #pragma once
 #include "k4/Pairing.hpp"
 namespace k4 {

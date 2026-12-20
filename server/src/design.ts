@@ -1,7 +1,7 @@
 /**
  * @file design.ts
  * @purpose Define shared grayscale display design tokens.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.2.0
  */

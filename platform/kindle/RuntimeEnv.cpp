@@ -1,7 +1,7 @@
 /**
  * @file RuntimeEnv.cpp
  * @purpose Native implementation of Kindle runtime env loading, input unlock, and framework RAII guard.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-20
  * @version 0.1.0
  */

@@ -1,7 +1,7 @@
 /**
  * @file client.ts
- * @purpose Serve the browser-side ES module controlling the k4 Dashboard PWA.
- * @author k4 contributors
+ * @purpose Serve the browser-side ES module controlling the Kalendar Dashboard PWA.
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */

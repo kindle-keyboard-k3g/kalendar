@@ -1,7 +1,7 @@
 /**
  * @file database.ts
  * @purpose Open the persistent Prisma database with verified WAL configuration.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */

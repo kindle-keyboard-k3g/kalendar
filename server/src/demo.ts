@@ -1,7 +1,7 @@
 /**
  * @file demo.ts
  * @purpose Generate synthetic fixture data for device interoperability and visual verification.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.2.0
  */

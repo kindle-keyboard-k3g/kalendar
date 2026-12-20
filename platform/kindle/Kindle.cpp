@@ -1,7 +1,7 @@
 /**
  * @file Kindle
  * @purpose Render cached dashboard on Kindle framebuffer, handle physical controls, and manage OTA updates.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-20
  * @version 1.0.0
  */

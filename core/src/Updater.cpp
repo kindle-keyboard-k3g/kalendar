@@ -1,7 +1,7 @@
 /**
  * @file Updater
  * @purpose Implement semver, bounded JSON parsing, ELF validation, atomic state persistence, and MenuController.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-20
  * @version 1.0.0
  */

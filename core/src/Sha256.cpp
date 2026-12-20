@@ -1,7 +1,7 @@
 /**
  * @file Sha256
  * @purpose Implement FIPS 180-4 SHA-256 hashing without external dependencies.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-20
  * @version 1.0.0
  */

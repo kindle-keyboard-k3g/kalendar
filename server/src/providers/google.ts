@@ -1,7 +1,7 @@
 /**
  * @file google.ts
  * @purpose Authorize Google Calendar and Photos imports for a family administrator.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */

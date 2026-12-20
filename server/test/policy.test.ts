@@ -1,7 +1,7 @@
 /**
  * @file policy.test.ts
  * @purpose Verify bounded adaptive energy policy with DeviceHour history and cookie/config decoupling.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.2.0
  */

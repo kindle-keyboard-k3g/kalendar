@@ -5,7 +5,7 @@
 - **Referências:** [Visão geral do produto](../../product-overview.md) · [Spec `server`](../server/spec.md) · [Estudos visuais](../../estudos/README.md)
 
 ## Contexto e objetivo
-Construir a interface web progressiva (PWA) e as telas de autenticação (`/login`) e autorização (`/consent`) do servidor `k4`, permitindo gerenciar aparelhos Kindle, editar visualmente fotos e balões na grade exata de `600×800` em 16 tons de cinza, configurar provedores domésticos, ajustar política de bateria/SmartThings e acompanhar eventos do dispositivo — com rigor estético `impeccable` (modo *Operate*).
+Construir a interface web progressiva (PWA) e as telas de autenticação (`/login`) e autorização (`/consent`) do servidor `Kalendar`, permitindo gerenciar aparelhos Kindle, editar visualmente fotos e balões na grade exata de `600×800` em 16 tons de cinza, configurar provedores domésticos, ajustar política de bateria/SmartThings e acompanhar eventos do dispositivo — com rigor estético `impeccable` (modo *Operate*).
 
 ## Sistema visual (`DESIGN` Tokens)
 - **Paleta (papel e-ink claro e verde-pinho sóbrio):**

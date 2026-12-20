@@ -1,7 +1,7 @@
 /**
  * @file updates.ts
  * @purpose Validate, store, query, and select semantic-versioned client binary releases.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-20
  * @version 0.1.0
  */

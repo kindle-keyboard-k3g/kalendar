@@ -3,10 +3,10 @@
 Consolidado das decisões de planejamento registradas em 2026-12-19 (sessão Codex) + estado real do `kindl4g`.
 
 ## Propósito
-Transformar Kindles antigos em **displays e-ink smart para a porta da geladeira**, gerenciados remotamente e alimentados **exclusivamente por bateria**:
+Transformar Kindles antigos em **displays e-ink de parede**, gerenciados remotamente e alimentados **exclusivamente por bateria**, com duas características principais:
 - **Propósito principal:** **painel smart de informações** — compromissos (Google Agenda), aniversários (`birthday`), panorama da semana/fim de semana, previsão do tempo, avisos/lembretes, listas, notificações e conteúdo de agentes de IA.
 - **Propósito secundário:** **porta-retratos digital** — slideshow com fotos em tela cheia e balões de widgets translúcidos sobre áreas livres da foto, com pausas mostrando só a foto. **A velocidade de troca dos widgets é independente da velocidade de troca da foto de fundo.**
-- **Uso familiar compartilhado:** o Kindle é vinculado à família uma única vez (sem login ou troca de perfil no aparelho). Exibe o que todos os familiares autorizaram compartilhar.
+- **Vinculação:** o Kindle é vinculado a uma conta uma única vez, sem login ou troca de perfil no aparelho. Exibe o conteúdo autorizado por essa conta.
 
 ## Arquitetura macro (3 componentes independentes)
 1. **Kindle Client (`k4` / `k3`):**
@@ -47,7 +47,7 @@ Transformar Kindles antigos em **displays e-ink smart para a porta da geladeira*
 1. No Google Cloud, habilite as APIs com `gcloud services enable calendar-json.googleapis.com photospicker.googleapis.com --project=SEU_PROJETO`. Em Google Auth Platform, configure a tela de consentimento e crie uma credencial OAuth para aplicativo Web. Cadastre a URI de redirecionamento `PUBLIC_BASE_URL` seguida de `/api/auth/callback/google`.
 
 2. Configure `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no ambiente do servidor. O Compose repassa essas variáveis ao contêiner. Mantenha o mesmo `BETTER_AUTH_SECRET` entre reinicializações para preservar a autorização criptografada.
-3. Entre na PWA com a conta da família (administrador) e acesse **Fotos e Provedores**. Vincule a conta Google com o mesmo endereço de e-mail do usuário k4 e conceda o acesso solicitado pelo provedor. A autorização é individual por usuário e pode ser renovada pelo mesmo fluxo.
+3. Entre na PWA com a conta da família (administrador) e acesse **Fotos e Provedores**. Vincule a conta Google com o mesmo endereço de e-mail do usuário Kalendar e conceda o acesso solicitado pelo provedor. A autorização é individual por usuário e pode ser renovada pelo mesmo fluxo.
 4. Em Google Agenda, sincronize para publicar os próximos 14 dias do calendário principal em balões de compromissos, aniversários, semana e fim de semana. Uma nova sincronização atualiza os balões importados e preserva os balões manuais. Em Google Fotos, escolha um aparelho, abra o seletor do Google, selecione as imagens e importe a seleção na PWA. O limite de oito fotos por aparelho continua válido e as imagens já importadas são ignoradas.
 
 O domínio do Dokploy é `https://k4.konexaplatform.xyz` e o callback OAuth é `https://k4.konexaplatform.xyz/api/auth/callback/google`. Veja o [pareamento do Kindle](specs/device-pairing/spec.md).

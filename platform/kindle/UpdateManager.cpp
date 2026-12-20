@@ -1,7 +1,7 @@
 /**
  * @file UpdateManager
  * @purpose Implement safe staging, pre-swap gate, post-swap verification, and rollback.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-20
  * @version 1.0.0
  */

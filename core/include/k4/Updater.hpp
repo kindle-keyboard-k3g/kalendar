@@ -1,7 +1,7 @@
 /**
  * @file Updater
  * @purpose Provide portable semver, manifest parsing, ELF validation, update state, and menu dispatch.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-20
  * @version 1.0.0
  */

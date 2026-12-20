@@ -1,7 +1,7 @@
 /**
  * @file local-photos.ts
  * @purpose Safely import photographs from an authorized local directory without path traversal.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */

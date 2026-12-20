@@ -1,7 +1,7 @@
 /**
  * @file Cache
  * @purpose Load and atomically replace the validated local bundle.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 1.0.0
  */

@@ -1,7 +1,7 @@
 /**
  * @file regression.test.ts
  * @purpose Regression probes for widget rendering edge cases and unreachable provider error mapping.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-20
  * @version 0.1.0
  */

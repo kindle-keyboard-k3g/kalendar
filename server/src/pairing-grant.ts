@@ -1,4 +1,4 @@
-/** Bind Better Auth's RFC 8628 one-time claim to a device-only k4 bearer token. */
+/** Bind Better Auth's RFC 8628 one-time claim to a device-only Kalendar bearer token. */
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import { APIError, createAuthEndpoint } from "better-auth/api";

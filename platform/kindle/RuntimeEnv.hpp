@@ -1,7 +1,7 @@
 /**
  * @file RuntimeEnv.hpp
  * @purpose Load env.sh, prepare runtime dirs, unlock Kindle inputs, and manage framework lifecycle in C++.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-20
  * @version 0.1.0
  */

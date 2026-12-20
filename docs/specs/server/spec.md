@@ -1,4 +1,4 @@
-# Servidor k4
+# Servidor Kalendar
 
 Status: **approved** — 2026-12-20 (atualizado com distribuição de atualizações `ClientRelease`, APIs da PWA, provedores domésticos, telemetria `DeviceHour` e padrões visuais `impeccable`).
 

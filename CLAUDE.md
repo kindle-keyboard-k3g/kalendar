@@ -1,4 +1,4 @@
-# k4 — Project Instructions
+# Kindle Kalendar — Project Instructions
 
 > **Symlinks:** `AGENTS.md` e `GEMINI.md` apontam para este arquivo (`120000`). Nunca substituir por cópias.
 
@@ -26,7 +26,7 @@
 - Pastas de skill são versionadas; `settings.local.json` não. Reinstalar com `--force` sobrescreve.
 
 ## Objetivo do repositório
-Desenvolver o **cliente Kindle** (display e-ink smart para a porta da geladeira, **somente bateria**; informações em primeiro plano + porta-retratos em slideshow secundário):
+Desenvolver o **Kindle Kalendar**: Kindle de parede com **informações** e **porta-retratos** em e-ink, **somente bateria** (informações em primeiro plano; porta-retratos em slideshow quando ocioso):
 - **Core nativo em C/C++** (`core/`, `platform/`) com **HAL** (`einkfb`, energia, teclado/D-pad, firmware) para **Kindle 4 Black (`B023`, `kindl4g`)** e futuramente **Kindle 3G Keyboard (K3)**.
 - **Wrapper Kindlet (`.azw2`, Java ME CDC 1.1 / KDK 1.0)** em `wrapper-kindlet/` que inicia/hospeda o app C/C++ direto da tela inicial do Kindle via `Runtime.exec` (ADR 0001 Opção A). Fallback co-empacotado: `Home → KUAL → k4`.
 - **Servidor & Dashboard PWA (`server/`):** processamento pesado fica no servidor (Docker: TypeScript, SQLite WAL + Prisma, Better Auth, MCP SDK v2 + Zod 4, renderização `sharp` + `Inter` + `lucide-static`, provedores domésticos e Dashboard PWA *Operate*). O Kindle apenas mantém cache offline, compõe foco/menus leves e atualiza a tela por região.

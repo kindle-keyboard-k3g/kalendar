@@ -1,7 +1,7 @@
 /**
  * @file device-router.ts
  * @purpose Serve authenticated bundle refresh and operational event uploads.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */

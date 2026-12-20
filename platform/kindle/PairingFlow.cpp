@@ -43,7 +43,7 @@ std::string finish(const PairingPoll& result, const std::string& path,
         return suffix;
     }
     const bool denied = result.state == PairingState::Denied;
-    show(Frame::pairing(denied ? "Vínculo recusado." : "Código expirado. Reabra o k4.", ""));
+    show(Frame::pairing(denied ? "Vínculo recusado." : "Código expirado. Reabra o Kalendar.", ""));
     wait(5);
     return "";
 }
@@ -60,7 +60,7 @@ std::string pairDevice(const std::string& path, const PresentPairing& show, cons
         return finish(awaitApproval(grant, wait), path, show, wait);
     } catch (const std::runtime_error& error) {
         std::cerr << "pairing: " << error.what() << '\n';
-        show(Frame::pairing("Confira o Wi-Fi e reabra o k4.", ""));
+        show(Frame::pairing("Confira o Wi-Fi e reabra o Kalendar.", ""));
         wait(5);
         return "";
     }

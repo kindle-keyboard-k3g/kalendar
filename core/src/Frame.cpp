@@ -1,7 +1,7 @@
 /**
  * @file Frame
  * @purpose Compose and compare grayscale frames and save portable captures.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 1.0.0
  */
@@ -236,7 +236,7 @@ Frame Frame::pairing(const std::string& location, const std::string& code) {
         const int width = (static_cast<int>(glyphs.size()) * 6 - 1) * scale;
         drawCodepoints(frame.pixels, (SCREEN_WIDTH - width) / 2, top, glyphs, scale, ink);
     };
-    centered(74, 4, "k4  /  PAINEL FAMILIAR", 68);
+    centered(74, 3, "KALENDAR  /  PAINEL FAMILIAR", 68);
     centered(172, 5, "Vincular Kindle", 0);
     if (!code.empty()) {
         centered(263, 3, "No celular ou computador abra", 51);

@@ -1,13 +1,13 @@
 /**
  * @file manifest.ts
  * @purpose Provide the PWA web app manifest and generated PNG/SVG app icons.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */
 import sharp from "sharp";
 
-export const APP_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="k4">
+export const APP_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Kalendar">
   <rect width="64" height="64" rx="14" fill="#164d45"/>
   <rect x="11" y="9" width="42" height="46" rx="6" fill="#f6f7f2"/>
   <rect x="16" y="15" width="22" height="14" rx="3" fill="#164d45"/>
@@ -28,8 +28,8 @@ export async function getAppIconPng(size: 192 | 512): Promise<Buffer> {
 }
 
 export const WEB_MANIFEST = {
-  name: "k4 — Porta-Retratos Familiar",
-  short_name: "k4",
+  name: "Kindle Kalendar — Porta-Retratos Familiar",
+  short_name: "Kalendar",
   description: "Painel familiar para organizar fotos, balões e energia do Kindle e-ink.",
   start_url: "/",
   scope: "/",

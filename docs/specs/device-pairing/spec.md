@@ -1,4 +1,4 @@
-# Pareamento e implantação do k4
+# Pareamento e implantação do Kalendar
 
 Status **approved** · [Plano](plan.md) · [Índice](../README.md)
 

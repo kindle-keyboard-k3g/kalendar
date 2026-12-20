@@ -43,5 +43,5 @@ Adotar a **Opção A (subprocesso nativo via `Runtime.exec` + redirecionamento d
 ## Consequências e contratos operacionais
 - **Isolamento de processo e stdio:** o Kindlet (`AbstractKindlet`, Java ME CDC 1.1 / KDK 1.0, compilado com JDK 8 `-source 1.4 -target 1.4`) dispara o binário nativo `/mnt/us/k4/bin/k4-kindler` redirecionando `stdin`, `stdout` e `stderr` para arquivos em `/mnt/us/k4/logs/` (nunca conectando pipes ao `stdout`/`stderr` do `cvm`, evitando *deadlock* caso o `cvm` seja pausado).
 - **Posse direta do `/dev/fb0`:** o processo nativo assume `/dev/fb0` e `/dev/input/event0..2` diretamente; o wrapper/launcher garante restauração segura do `cvm` (`killall -CONT cvm` caso pausado) e solicita repintura da UI do framework na saída (`echo 'send 139' > /proc/keypad`).
-- **Fallback co-empacotado (`Home → KUAL → k4`):** toda distribuição do `.azw2` acompanha a extensão KUAL em `wrapper-kindlet/kual/` chamando o mesmo binário nativo e fluxo de restauração.
+- **Fallback co-empacotado (`Home → KUAL → Kindle Kalendar`):** toda distribuição do `.azw2` acompanha a extensão KUAL em `wrapper-kindlet/kual/` chamando o mesmo binário nativo e fluxo de restauração.
 - **Testabilidade autônoma:** o core C/C++ roda integralmente fora da JVM (host CTest, simulador `600×800`, `qemu-arm` e execução direta via `ssh kindl4g`).

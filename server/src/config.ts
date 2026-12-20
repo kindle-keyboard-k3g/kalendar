@@ -1,7 +1,7 @@
 /**
  * @file config.ts
  * @purpose Validate environment and deployment boundaries.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.2.0
  */

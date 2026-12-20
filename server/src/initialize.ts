@@ -1,7 +1,7 @@
 /**
  * @file initialize.ts
  * @purpose Initialize an empty SQLite file before Prisma migrations.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */

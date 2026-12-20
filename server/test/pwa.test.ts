@@ -1,7 +1,7 @@
 /**
  * @file pwa.test.ts
  * @purpose Verify Dashboard PWA routes, /login, /consent, self-hosted assets, path traversal rejection, and Craft Floor invariants.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */

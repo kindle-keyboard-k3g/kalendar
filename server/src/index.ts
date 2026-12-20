@@ -1,7 +1,7 @@
 /**
  * @file index.ts
- * @purpose Start and gracefully stop the k4 HTTP process.
- * @author k4 contributors
+ * @purpose Start and gracefully stop the Kalendar HTTP process.
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.2.0
  */
@@ -33,7 +33,7 @@ const config = loadConfig();
 const database = await openDatabase(config.DATABASE_URL);
 const pwaRouter = await loadOptionalPwaRouter(database, config);
 const app = createApp(database, config, { pwaRouter });
-const server = app.listen(config.PORT, config.LISTEN_HOST, () => console.info("k4 server ready"));
+const server = app.listen(config.PORT, config.LISTEN_HOST, () => console.info("Kalendar server ready"));
 
 async function stop() {
   server.close();

@@ -1,7 +1,7 @@
 /**
  * @file Sha256
  * @purpose Provide pure C++11 FIPS 180-4 SHA-256 digests for binaries and streams.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-20
  * @version 1.0.0
  */

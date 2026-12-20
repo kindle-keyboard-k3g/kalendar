@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <extension>
   <information>
-    <name>k4 Painel</name>
+    <name>Kindle Kalendar</name>
     <version>1.0.0</version>
-    <author>k4 contributors</author>
+    <author>Kalendar contributors</author>
     <id>k4</id>
   </information>
   <menus>

@@ -1,7 +1,7 @@
 /**
  * @file bundle.test.ts
  * @purpose Verify wire encoding, acceptance limits, and demo bundle K4P1 budget.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.2.0
  */

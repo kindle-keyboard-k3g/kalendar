@@ -1,4 +1,4 @@
-/** Device authorization messages exchanged with the k4 server. */
+/** Device authorization messages exchanged with the Kalendar server. */
 #pragma once
 #include <string>
 namespace k4 {

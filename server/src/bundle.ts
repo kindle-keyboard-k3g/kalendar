@@ -1,7 +1,7 @@
 /**
  * @file bundle.ts
  * @purpose Encode the versioned device wire protocol.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */

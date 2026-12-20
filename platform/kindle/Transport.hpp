@@ -1,7 +1,7 @@
 /**
  * @file Transport
  * @purpose Synchronize validated bundles over authenticated HTTPS.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 1.0.0
  */

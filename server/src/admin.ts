@@ -1,7 +1,7 @@
 /**
  * @file admin.ts
  * @purpose Bootstrap an administrator, create families, and provision credentials locally.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */

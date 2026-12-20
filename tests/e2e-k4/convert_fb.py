@@ -1,7 +1,7 @@
 """
 @file convert_fb.py
 @purpose Convert Kindle 4 600x800 8bpp inverted /dev/fb0 raw dumps to 16-level grayscale PNGs and verify diffs.
-@author k4 contributors
+@author Kalendar contributors
 @date 2026-12-19
 @version 1.0.0
 

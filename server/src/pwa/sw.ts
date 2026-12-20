@@ -1,12 +1,12 @@
 /**
  * @file sw.ts
  * @purpose Provide the Service Worker script for app-shell caching and read-only offline fallback.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */
 
-export const SERVICE_WORKER_JS = `const SHELL_CACHE = "k4-shell-v3";
+export const SERVICE_WORKER_JS = `const SHELL_CACHE = "kalendar-shell-v4";
 const SHELL_URLS = [
   "/",
   "/manifest.webmanifest",
@@ -29,7 +29,7 @@ self.addEventListener("activate", event => {
     caches.keys().then(keys =>
       Promise.all(
         keys
-          .filter(key => key.startsWith("k4-") && key !== SHELL_CACHE)
+          .filter(key => (key.startsWith("k4-") || key.startsWith("kalendar-")) && key !== SHELL_CACHE)
           .map(key => caches.delete(key))
       )
     ).then(() => self.clients.claim())
@@ -52,7 +52,7 @@ self.addEventListener("fetch", event => {
   if (url.pathname.startsWith("/v1/admin/")) {
     event.respondWith(
       fetch(request, { cache: "no-store" }).catch(() => new Response(
-        JSON.stringify({ error: "Sem conexão com o servidor k4.", offline: true }),
+        JSON.stringify({ error: "Sem conexão com o servidor Kalendar.", offline: true }),
         { status: 503, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } }
       ))
     );

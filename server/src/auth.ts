@@ -1,7 +1,7 @@
 /**
  * @file auth.ts
  * @purpose Configure Better Auth and the audience-bound MCP OAuth provider.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.2.0
  */

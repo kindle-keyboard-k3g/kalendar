@@ -1,7 +1,7 @@
 /**
  * @file app.ts
  * @purpose Compose HTTP routes, auth, admin/provider APIs, PWA shell, and the protected MCP transport.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.2.0
  */

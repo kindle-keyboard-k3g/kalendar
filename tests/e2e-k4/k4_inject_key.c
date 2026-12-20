@@ -1,7 +1,7 @@
 /**
  * @file k4_inject_key.c
  * @purpose Inject a real Linux EV_KEY press/release sequence into /dev/input/eventX on Kindle 4.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 1.0.0
  */

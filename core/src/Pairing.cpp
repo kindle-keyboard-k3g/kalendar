@@ -1,4 +1,4 @@
-/** Parse only the known fields of the k4 RFC 8628 device grant. */
+/** Parse only the known fields of the Kalendar RFC 8628 device grant. */
 #include "k4/Pairing.hpp"
 #include "JsonReader.hpp"
 namespace k4 {

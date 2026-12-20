@@ -1,7 +1,7 @@
 /**
  * @file content.ts
  * @purpose Define and render declarative widgets with photo-safe anchor placement.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.2.0
  */

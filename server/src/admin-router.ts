@@ -1,7 +1,7 @@
 /**
  * @file admin-router.ts
  * @purpose Expose session-authenticated family admin routes and the SmartThings signal webhook.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */

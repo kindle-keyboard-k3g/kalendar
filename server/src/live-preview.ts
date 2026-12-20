@@ -1,7 +1,7 @@
 /**
  * @file live-preview.ts
  * @purpose Track battery-safe, short-TTL Live Preview leases per Kindle deviceId.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-20
  * @version 0.1.0
  */

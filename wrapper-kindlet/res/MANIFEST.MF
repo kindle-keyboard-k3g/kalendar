@@ -1,8 +1,8 @@
 Manifest-Version: 1.0
 SDK-Specification-Version: 1.0
-Implementation-Title: k4 Painel Familiar
+Implementation-Title: Kindle Kalendar
 Implementation-Version: 1.0.0
-Implementation-Vendor: k4 contributors
+Implementation-Vendor: Kalendar contributors
 Main-Class: org.k4.kindlet.K4Kindlet
 Extension-List: SDK
 SDK-Extension-Name: com.amazon.kindle.kindlet

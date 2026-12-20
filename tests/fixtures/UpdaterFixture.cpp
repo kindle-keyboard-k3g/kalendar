@@ -1,7 +1,7 @@
 /**
  * @file UpdaterFixture
  * @purpose Provide configurable fixture binaries (v2, crash, bad-selftest) for OTA updater verification.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-20
  * @version 1.0.0
  */

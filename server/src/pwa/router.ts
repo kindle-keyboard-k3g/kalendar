@@ -1,7 +1,7 @@
 /**
  * @file router.ts
- * @purpose Mount the k4 Dashboard PWA routes, manifest, service worker, and self-hosted static assets.
- * @author k4 contributors
+ * @purpose Mount the Kalendar Dashboard PWA routes, manifest, service worker, and self-hosted static assets.
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */

@@ -1,7 +1,7 @@
 /**
  * @file render.test.ts
  * @purpose Verify grayscale photo, Liquid Glass shader, outer corner preservation, CardAnchor placement, and preview PNGs.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.2.0
  */

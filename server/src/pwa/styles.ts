@@ -1,12 +1,12 @@
 /**
  * @file styles.ts
  * @purpose Serve the shared Operate visual system CSS for the PWA, /login, and /consent.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */
 
-export const STYLES_CSS = `/* k4 Operate Visual System — Warm e-ink paper & deep pine */
+export const STYLES_CSS = `/* Kalendar Operate Visual System — Warm e-ink paper & deep pine */
 @font-face {
   font-family: "Inter"; /* impeccable-disable-line overused-font -- Dashboard PWA spec requires self-hosted Inter */
   src: url("/assets/fonts/Inter-400.ttf") format("truetype");

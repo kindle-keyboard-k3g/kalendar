@@ -1,7 +1,7 @@
 /**
  * @file UpdateTransport
  * @purpose Implement libcurl update transport with strict origin checks, timeouts, and zero token leakage.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-20
  * @version 1.0.0
  */

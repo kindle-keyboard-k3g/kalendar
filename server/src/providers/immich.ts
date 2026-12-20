@@ -1,7 +1,7 @@
 /**
  * @file immich.ts
  * @purpose Fetch bounded photo assets from a household Immich server.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */

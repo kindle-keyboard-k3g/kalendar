@@ -1,7 +1,7 @@
 /**
  * @file mcp-tools.ts
  * @purpose Expose fourteen family-scoped declarative MCP tools.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.2.0
  */
@@ -36,7 +36,7 @@ const empty = z.object({});
 
 /** Build a fresh MCP request server with every tool constrained to its own scope and family. */
 export function createToolServer(database: PrismaClient, actor: Actor): McpServer {
-  const server = new McpServer({ name: "k4", version: "0.2.0" });
+  const server = new McpServer({ name: "kalendar", version: "0.2.0" });
   function register<Schema extends z.ZodObject>(
     name: string,
     scope: string,

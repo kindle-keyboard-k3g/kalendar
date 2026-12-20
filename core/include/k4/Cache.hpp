@@ -1,7 +1,7 @@
 /**
  * @file Cache
  * @purpose Preserve the most recent validated bundle on disk.
- * @author k4 contributors
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 1.0.0
  */

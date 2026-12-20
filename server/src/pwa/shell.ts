@@ -1,7 +1,7 @@
 /**
  * @file shell.ts
- * @purpose Render the semantic HTML shell for the k4 Dashboard PWA (Operate mode, PT-BR).
- * @author k4 contributors
+ * @purpose Render the semantic HTML shell for the Kalendar Dashboard PWA (Operate mode, PT-BR).
+ * @author Kalendar contributors
  * @date 2026-12-19
  * @version 0.1.0
  */
@@ -34,7 +34,7 @@ export const PWA_SHELL_HTML = `<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#164d45">
-  <title>Painel Familiar — k4</title>
+  <title>Painel Familiar — Kalendar</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/assets/icons/app-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/icons/app-icon-192.png">
@@ -45,7 +45,7 @@ export const PWA_SHELL_HTML = `<!doctype html>
     <section class="auth-panel" aria-live="polite">
       <div class="auth-brand">
         ${ICONS.frame}
-        <span class="auth-brand-name">k4 • Porta-Retratos Familiar</span>
+        <span class="auth-brand-name">Kalendar • Porta-Retratos Familiar</span>
       </div>
       <div id="boot-loading">
         <h1>Carregando painel</h1>
@@ -72,7 +72,7 @@ export const PWA_SHELL_HTML = `<!doctype html>
     <aside class="app-sidebar" aria-label="Navegação principal">
       <div class="brand-row">
         ${ICONS.frame}
-        <span class="brand-title">k4 • Família</span>
+        <span class="brand-title">Kalendar • Família</span>
       </div>
 
       <nav class="nav-list" aria-label="Áreas do painel">
@@ -477,7 +477,7 @@ export const PWA_SHELL_HTML = `<!doctype html>
             </div>
             <div id="devices-empty" class="empty-state hidden">
               <p><strong>Nenhum Kindle ativo na família.</strong></p>
-              <p class="muted">Abra o k4 no Kindle e informe o código acima.</p>
+              <p class="muted">Abra o Kalendar no Kindle e informe o código acima.</p>
             </div>
             <div id="devices-table-wrap" class="table-scroll">
               <table>

@@ -1,6 +1,8 @@
-# k4 — Painel E-Ink Smart para Kindles (K4B / K3)
+# Kindle Kalendar
 
-Transforma Kindles antigos (**Kindle 4 Black `B023`** e futuramente **Kindle 3G Keyboard**) em displays e-ink smart para a porta da geladeira — **informações em primeiro plano** (agenda, aniversários, tempo, avisos e agentes de IA) e **porta-retratos digital** em slideshow como recurso secundário, rodando exclusivamente na bateria.
+**Kindle de parede: informações e porta-retratos em e-ink.**
+
+Transforma Kindles antigos (**Kindle 4 Black `B023`** e futuramente **Kindle 3G Keyboard**) em displays de parede que mostram **informações** (agenda, aniversários, tempo, avisos e agentes de IA) e funcionam como **porta-retratos digital** quando não há nada urgente para mostrar. Rodam exclusivamente na bateria.
 
 O cliente no Kindle é um **app nativo em C/C++** hospedado por um **wrapper Kindlet (`.azw2`, Java ME / KDK 1.0)** que aparece como ebook interativo na biblioteca nativa (ADR 0001 Opção A: `Runtime.exec` + redirecionamento de stdio para logs), com fallback via KUAL.
 
