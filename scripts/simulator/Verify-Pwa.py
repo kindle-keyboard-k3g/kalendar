@@ -80,12 +80,26 @@ def login(page, endpoint, password, screenshots):
     expect(page.locator("#app-shell")).to_be_visible()
 
 
-def populate(page):
+def pair_device(page, endpoint):
     page.locator(".app-sidebar [data-tab=devices]").click()
-    page.locator("#new-device-name").fill("Kindle Teste")
-    page.locator("#new-device-btn").click()
-    expect(page.locator("#token-reveal-banner")).to_be_visible()
-    page.locator("#dismiss-token-btn").click()
+    client = {"client_id": "k4-kindler"}
+    grant = page.request.post(endpoint + "/v1/pairing/code", data=client).json()
+    page.locator("#pair-code").fill(grant["user_code"])
+    page.locator("#pair-name").fill("Kindle Teste")
+    page.locator("#pair-approve").click()
+    expect(page.locator("#pair-status")).to_contain_text("Código aprovado")
+    request = dict(client, grant_type="urn:ietf:params:oauth:grant-type:device_code", device_code=grant["device_code"])
+    issued = page.request.post(endpoint + "/v1/pairing/token", data=request).json()
+    headers = {"Authorization": "Bearer " + issued["access_token"]}
+    bundle = page.request.get(endpoint + "/v1/device/bundle", headers=headers)
+    assert bundle.ok and bundle.body().startswith(b"K4P1")
+    applied = {"kind": "applied", "revision": 1, "id": "verify-pwa", "occurredAt": int(time.time())}
+    assert page.request.post(endpoint + "/v1/device/events", data={"version": 1, "events": [applied]}, headers=headers).ok
+    expect(page.locator("#pair-status")).to_contain_text("vinculado e sincronizado", timeout=15000)
+    expect(page.locator("#token-reveal-banner")).to_be_hidden()
+
+
+def populate(page):
     page.locator(".app-sidebar [data-tab=editor]").click()
     page.locator("#widget-title").fill("09:30")
     page.locator("#widget-lines").fill("Dentista\nHoje • Centro")
@@ -148,6 +162,7 @@ def verify_browser(endpoint, password, screenshots):
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         login(page, endpoint, password, screenshots)
+        pair_device(page, endpoint)
         populate(page)
         measurements = capture_layouts(page, screenshots)
         page.set_viewport_size({"width": 1440, "height": 900})

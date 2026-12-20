@@ -39,6 +39,8 @@ private:
 class Frame {
 public:
     Frame();
+    /** Render a public pairing code or a short connection status without any private credential. */
+    static Frame pairing(const std::string& location, const std::string& code);
     explicit Frame(Bytes pixels);
     void overlay(int left, int top, int width, int height, const Bytes& pixels);
     void overlayRounded(int left, int top, int width, int height, const Bytes& pixels);

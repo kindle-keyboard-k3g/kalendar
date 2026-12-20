@@ -15,6 +15,10 @@ int run(int count, char** arguments) {
         std::cerr << "Uso: k4-simulator PACOTE DIRETORIO [--interactive]\n";
         return 2;
     }
+    if (std::string(arguments[1]) == "--pairing") {
+        k4::Frame::pairing("k4.konexaplatform.xyz/pair", "ABCD-2345").save(arguments[2]);
+        return 0;
+    }
     const auto bundle = k4::Cache(arguments[1]).load();
     const auto now = static_cast<std::uint32_t>(std::time(nullptr));
     const std::string prefix = std::string(arguments[2]) + "/";

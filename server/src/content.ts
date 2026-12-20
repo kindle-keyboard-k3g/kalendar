@@ -29,20 +29,72 @@ export const contentInput = z.object({
 }).refine(item => !item.validUntil || item.validUntil > item.validFrom);
 export type ContentInput = z.infer<typeof contentInput>;
 
-const cardSizes = {
-  agenda: { width: 280, height: 136 },
-  birthday: { width: 236, height: 212 },
-  weather: { width: 136, height: 136 },
-  week: { width: 208, height: 384 },
-  weekend: { width: 208, height: 384 },
-  notice: { width: 552, height: 164 },
-  list: { width: 248, height: 208 },
-  agent: { width: 248, height: 208 }
+export const gridConfigSchema = z.object({
+  cols: z.number().int().min(2).max(6).default(3),
+  rows: z.number().int().min(2).max(8).default(6),
+  gap: z.number().int().min(4).max(24).default(10)
+});
+export type GridConfig = z.infer<typeof gridConfigSchema>;
+export const DEFAULT_GRID: GridConfig = { cols: 3, rows: 6, gap: 10 };
+
+export const defaultSpans = {
+  agenda: { colSpan: 2, rowSpan: 1 },
+  birthday: { colSpan: 2, rowSpan: 2 },
+  weather: { colSpan: 1, rowSpan: 1 },
+  week: { colSpan: 2, rowSpan: 3 },
+  weekend: { colSpan: 2, rowSpan: 3 },
+  notice: { colSpan: 3, rowSpan: 1 },
+  list: { colSpan: 2, rowSpan: 2 },
+  agent: { colSpan: 2, rowSpan: 2 }
 } as const;
 
-type WidgetWithAnchor = Omit<ContentWidget, "source"> & { anchor?: string | null };
+export function resolveGridCellGeometry(
+  grid: GridConfig,
+  span: { colSpan: number; rowSpan: number },
+  position?: { col?: number | null; row?: number | null },
+  anchor: Exclude<CardAnchor, "auto"> = "top-left"
+) {
+  const cols = Math.max(2, Math.min(6, Math.round(grid.cols)));
+  const rows = Math.max(2, Math.min(8, Math.round(grid.rows)));
+  const gap = Math.max(4, Math.min(24, Math.round(grid.gap)));
+  const marginX = 16;
+  const marginTop = 18;
+  const marginBottom = 20;
+  const cellW = Math.floor((SCREEN_WIDTH - marginX * 2 - gap * (cols - 1)) / cols);
+  const cellH = Math.floor((SCREEN_HEIGHT - marginTop - marginBottom - gap * (rows - 1)) / rows);
+  const colSpan = Math.max(1, Math.min(cols, Math.round(span.colSpan)));
+  const rowSpan = Math.max(1, Math.min(rows, Math.round(span.rowSpan)));
+  const defaultCol = anchor.endsWith("right") ? cols - colSpan : 0;
+  const defaultRow = anchor.startsWith("bottom") ? rows - rowSpan : 0;
+  const col = Math.max(0, Math.min(cols - colSpan, position?.col ?? defaultCol));
+  const row = Math.max(0, Math.min(rows - rowSpan, position?.row ?? defaultRow));
+  const width = colSpan * cellW + (colSpan - 1) * gap;
+  const height = rowSpan * cellH + (rowSpan - 1) * gap;
+  const left = marginX + col * (cellW + gap);
+  const top = marginTop + row * (cellH + gap);
+  return {
+    left: Math.max(0, Math.min(SCREEN_WIDTH - width, left)),
+    top: Math.max(0, Math.min(SCREEN_HEIGHT - height, top)),
+    width,
+    height
+  };
+}
+
+type WidgetWithAnchor = Omit<ContentWidget, "source" | "colSpan" | "rowSpan" | "col" | "row"> & {
+  anchor?: string | null;
+  colSpan?: number | null;
+  rowSpan?: number | null;
+  col?: number | null;
+  row?: number | null;
+};
 type PhotoWithAnchor = Photo & { anchor?: string | null };
-type DeviceSnapshot = Device & { widgets: WidgetWithAnchor[]; photos: PhotoWithAnchor[] };
+type DeviceSnapshot = Device & {
+  widgets: WidgetWithAnchor[];
+  photos: PhotoWithAnchor[];
+  gridCols?: number | null;
+  gridRows?: number | null;
+  gridGap?: number | null;
+};
 
 function parseAnchor(value?: string | null): CardAnchor {
   const parsed = cardAnchor.safeParse(value);
@@ -59,21 +111,23 @@ function resolveAnchor(widgetAnchor?: string | null, photoAnchor?: string | null
 export function resolveCardGeometry(
   type: z.infer<typeof contentType>,
   widgetAnchor?: string | null,
-  photoAnchor?: string | null
+  photoAnchor?: string | null,
+  grid: GridConfig = DEFAULT_GRID,
+  spanOverride?: { colSpan?: number | null; rowSpan?: number | null },
+  position?: { col?: number | null; row?: number | null }
 ) {
-  const { width, height } = cardSizes[contentType.parse(type)];
+  const parsedType = contentType.parse(type);
+  const baseSpan = defaultSpans[parsedType];
   const anchor = resolveAnchor(widgetAnchor, photoAnchor);
-  const marginX = type === "notice" ? 24 : 18;
-  const marginTop = 22;
-  const marginBottom = 24;
-  const rawLeft = anchor.endsWith("right") ? SCREEN_WIDTH - width - marginX : marginX;
-  const rawTop = anchor.startsWith("bottom") ? SCREEN_HEIGHT - height - marginBottom : marginTop;
-  return {
-    left: Math.max(0, Math.min(SCREEN_WIDTH - width, rawLeft)),
-    top: Math.max(0, Math.min(SCREEN_HEIGHT - height, rawTop)),
-    width,
-    height
-  };
+  return resolveGridCellGeometry(
+    grid,
+    {
+      colSpan: spanOverride?.colSpan ?? baseSpan.colSpan,
+      rowSpan: spanOverride?.rowSpan ?? baseSpan.rowSpan
+    },
+    position,
+    anchor
+  );
 }
 
 export function resolveDetailGeometry(

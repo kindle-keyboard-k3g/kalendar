@@ -104,7 +104,7 @@ export function createPwaRouter(_database: PrismaClient, _config: Config): expre
   });
 
   router.get("/assets/app.js", (_request, response) => {
-    response.set("Cache-Control", "public, max-age=3600");
+    response.set("Cache-Control", "no-cache");
     response.type("application/javascript; charset=utf-8").send(APP_CLIENT_JS);
   });
 

@@ -19,9 +19,11 @@ std::string environment(const char* key) {
     if (!value || !*value) throw std::runtime_error("missing network configuration");
     return value;
 }
+struct Incoming { Bytes bytes; std::size_t limit; };
 std::size_t receive(void* data, std::size_t unit, std::size_t count, void* context) {
-    auto& bytes = *static_cast<Bytes*>(context);
-    if (unit && count > (16 * 1024 * 1024 - bytes.size()) / unit) return 0;
+    auto& target = *static_cast<Incoming*>(context);
+    auto& bytes = target.bytes;
+    if (unit && count > (target.limit - bytes.size()) / unit) return 0;
     const auto length = unit * count;
     const auto start = static_cast<const std::uint8_t*>(data);
     bytes.insert(bytes.end(), start, start + length);
@@ -39,6 +41,13 @@ public:
     }
     void verify() const {
         if (metadata.status != 200) throw std::runtime_error("event HTTP request failed");
+    }
+    PairingCode pairing(const std::string& origin) const {
+        if (metadata.status != 200) throw std::runtime_error("pairing request refused");
+        return parsePairingCode(std::string(bytes.begin(), bytes.end()), origin);
+    }
+    PairingPoll poll() const {
+        return parsePairingPoll(std::string(bytes.begin(), bytes.end()), metadata.status);
     }
 private:
     struct Metadata { long status; std::string tag; } metadata;
@@ -62,11 +71,11 @@ Response request(const std::string& url, const std::string& credential, const st
     std::unique_ptr<CURL, decltype(&curl_easy_cleanup)> handle(curl_easy_init(), curl_easy_cleanup);
     if (!handle) throw std::runtime_error("cannot initialize HTTPS");
     curl_slist* headers = nullptr;
-    headers = curl_slist_append(headers, ("Authorization: Bearer " + credential).c_str());
+    if (!credential.empty()) headers = curl_slist_append(headers, ("Authorization: Bearer " + credential).c_str());
     if (!tag.empty()) headers = curl_slist_append(headers, ("If-None-Match: " + tag).c_str());
     if (!body.empty()) headers = curl_slist_append(headers, "Content-Type: application/json");
     std::unique_ptr<curl_slist, decltype(&curl_slist_free_all)> guard(headers, curl_slist_free_all);
-    Bytes bytes;
+    Incoming incoming{{}, credential.empty() ? 4096u : 16u * 1024 * 1024};
     std::string responseTag;
     curl_easy_setopt(handle.get(), CURLOPT_URL, url.c_str());
     curl_easy_setopt(handle.get(), CURLOPT_HTTPHEADER, headers);
@@ -79,28 +88,43 @@ Response request(const std::string& url, const std::string& credential, const st
     if (certificate && *certificate) curl_easy_setopt(handle.get(), CURLOPT_CAINFO, certificate);
     curl_easy_setopt(handle.get(), CURLOPT_FOLLOWLOCATION, 0L);
     curl_easy_setopt(handle.get(), CURLOPT_WRITEFUNCTION, receive);
-    curl_easy_setopt(handle.get(), CURLOPT_WRITEDATA, &bytes);
+    curl_easy_setopt(handle.get(), CURLOPT_WRITEDATA, &incoming);
     curl_easy_setopt(handle.get(), CURLOPT_HEADERFUNCTION, receiveHeader);
     curl_easy_setopt(handle.get(), CURLOPT_HEADERDATA, &responseTag);
     if (!body.empty()) curl_easy_setopt(handle.get(), CURLOPT_POSTFIELDS, body.c_str());
-    if (curl_easy_perform(handle.get()) != CURLE_OK) throw std::runtime_error("network request failed");
+    const auto result = curl_easy_perform(handle.get());
+    if (result != CURLE_OK) throw std::runtime_error(std::string("network request failed: ") + curl_easy_strerror(result));
     long status = 0;
     curl_easy_getinfo(handle.get(), CURLINFO_RESPONSE_CODE, &status);
     char* mime = nullptr;
     curl_easy_getinfo(handle.get(), CURLINFO_CONTENT_TYPE, &mime);
     if (status == 200 && body.empty() && (!mime || std::string(mime) != "application/octet-stream"))
         throw std::runtime_error("unexpected bundle content type");
-    return Response(status, std::move(bytes), std::move(responseTag));
+    return Response(status, std::move(incoming.bytes), std::move(responseTag));
 }
 }
-Transport::Transport() : endpoint(environment("K4_ENDPOINT")), credential(environment("K4_DEVICE_TOKEN")) {
-    if (endpoint.find_first_of("\r\n") != std::string::npos || credential.find_first_of("\r\n") != std::string::npos)
+std::string serverEndpoint() {
+    std::string endpoint = environment("K4_ENDPOINT");
+    if (endpoint.find_first_of(" \t\r\n?#@") != std::string::npos)
         throw std::runtime_error("invalid network configuration");
     const auto* insecure = std::getenv("K4_TEST_HTTP");
     const bool allow = insecure && std::string(insecure) == "1";
     if (endpoint.compare(0, 8, "https://") != 0 && (!allow || endpoint.compare(0, 7, "http://") != 0))
         throw std::runtime_error("HTTPS required");
     while (!endpoint.empty() && endpoint.back() == '/') endpoint.pop_back();
+    const auto host = endpoint.substr(endpoint.find("://") + 3);
+    if (host.empty() || host.find('/') != std::string::npos) throw std::runtime_error("invalid origin");
+    return endpoint;
+}
+PairingCode requestPairing() {
+    const auto origin = serverEndpoint();
+    return request(origin + "/v1/pairing/code", "", "", "{\"client_id\":\"k4-kindler\"}").pairing(origin);
+}
+PairingPoll pollPairing(const PairingCode& grant) {
+    return request(serverEndpoint() + "/v1/pairing/token", "", "", grant.request()).poll();
+}
+Transport::Transport() : endpoint(serverEndpoint()), credential(environment("K4_DEVICE_TOKEN")) {
+    if (credential.find_first_of("\r\n") != std::string::npos) throw std::runtime_error("invalid credential");
 }
 Bundle Transport::synchronize(const Cache& cache, const std::string& entityTag) const {
     return request(endpoint + "/v1/device/bundle", credential, entityTag, "").cache(cache);

@@ -11,6 +11,7 @@ import { jwt } from "better-auth/plugins";
 import { mcp } from "@better-auth/mcp";
 import type { PrismaClient } from "./generated/client.ts";
 import type { Config } from "./config.ts";
+import { INTERNAL_PATHS, pairingPlugins } from "./pairing-grant.ts";
 
 export const MCP_SCOPES = ["device:read", "content:read", "content:write", "device:refresh", "interaction:read"] as const;
 
@@ -28,7 +29,7 @@ export function createAuth(database: PrismaClient, config: Config) {
     secret: config.BETTER_AUTH_SECRET,
     baseURL: config.PUBLIC_BASE_URL,
     emailAndPassword: { enabled: true, disableSignUp: true },
-    disabledPaths: ["/token", "/get-access-token", "/refresh-token"],
+    disabledPaths: ["/token", "/get-access-token", "/refresh-token", ...INTERNAL_PATHS],
     socialProviders: config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET ? {
       google: {
         clientId: config.GOOGLE_CLIENT_ID,
@@ -38,8 +39,11 @@ export function createAuth(database: PrismaClient, config: Config) {
         disableSignUp: true
       }
     } : {},
-    account: { encryptOAuthTokens: true, accountLinking: { disableImplicitLinking: true } },
+    account: { encryptOAuthTokens: true, accountLinking: {
+      requireLocalEmailVerified: true, allowDifferentEmails: false, trustedProviders: []
+    } },
     plugins: [
+      ...pairingPlugins(database, config.PUBLIC_BASE_URL),
       jwt({ disableSettingJwtHeader: true }),
       mcp({
         loginPage: "/login",

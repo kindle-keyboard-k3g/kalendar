@@ -21,7 +21,8 @@ export const PROVIDER_KINDS = [
   "immich",
   "smartthings",
   "google_calendar",
-  "google_photos"
+  "google_photos",
+  "google_tasks"
 ] as const;
 
 export const providerKindSchema = z.enum(PROVIDER_KINDS);
@@ -44,7 +45,7 @@ function parseConfigJson(raw: string): Record<string, unknown> {
 }
 
 function sanitizeConfigForClient(kind: ProviderKind, raw: Record<string, unknown>): Record<string, unknown> {
-  if (kind === "google_calendar" || kind === "google_photos") return {};
+  if (kind === "google_calendar" || kind === "google_photos" || kind === "google_tasks") return {};
   return raw;
 }
 
@@ -86,6 +87,10 @@ function providerDescriptor(config: Config, kind: ProviderKind) {
       const status = getGoogleProviderStatus(config, "google_photos");
       return { label: "Google Fotos Picker", configured: status.configured, note: status.message };
     }
+    case "google_tasks": {
+      const status = getGoogleProviderStatus(config, "google_tasks");
+      return { label: "Google Tarefas", configured: status.configured, note: status.message };
+    }
   }
 }
 
@@ -126,7 +131,7 @@ export async function upsertFamilyProvider(
   if (kind === "immich") {
     return saveImmichConfig(database, config, familyId, existing, existingConfig, input.enabled, input.config);
   }
-  const mergedConfig: Record<string, unknown> = kind === "google_calendar" || kind === "google_photos"
+  const mergedConfig: Record<string, unknown> = kind === "google_calendar" || kind === "google_photos" || kind === "google_tasks"
     ? {} : { ...input.config };
 
   const updatedAt = Math.floor(Date.now() / 1000);
@@ -181,6 +186,7 @@ export async function syncFamilyProvider(
         return await syncSmartThings(database, familyId, storedConfig, overridePayload);
       case "google_calendar":
       case "google_photos":
+      case "google_tasks":
         return await syncGoogleProvider(database, config, familyId, kind, merged, googleContext);
     }
   } catch (error) {

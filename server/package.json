@@ -25,6 +25,7 @@
     "better-auth": "1.7.31",
     "better-sqlite3": "^13.2.0",
     "express": "^5.1.0",
+    "express-rate-limit": "^8.7.6",
     "lucide-static": "^1.94.0",
     "sharp": "0.35.6",
     "zod": "^4.0.0"

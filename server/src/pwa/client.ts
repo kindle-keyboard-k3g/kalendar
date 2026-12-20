@@ -6,7 +6,10 @@
  * @version 0.1.0
  */
 
+import { PAIRING_CLIENT } from "./pairing.ts";
+
 export const APP_CLIENT_JS = `const PPI = 167;
+${PAIRING_CLIENT}
 const TILE_SPECS = {
   "1x1": { width: 136, height: 136, defaultType: "weather" },
   "2x1": { width: 280, height: 136, defaultType: "agenda" },
@@ -167,6 +170,7 @@ async function apiJson(url, options = {}) {
 }
 
 function showUnauth() {
+  el("boot-unauth").querySelector("a").href = state.activeTab === "devices" ? "/login?pair=1" : "/login";
   el("boot-view").classList.remove("hidden");
   el("boot-loading").classList.add("hidden");
   el("boot-unauth").classList.remove("hidden");
@@ -835,6 +839,7 @@ function renderEnergy() {
 
 function renderDevicesAndFamily() {
   const family = (state.me?.families || []).find(f => f.id === state.selectedFamilyId) || state.me?.families?.[0];
+  renderPairing(family);
   const members = family?.members || [];
   el("members-count-badge").textContent = members.length + (members.length === 1 ? " pessoa" : " pessoas");
   const membersList = el("members-list");
@@ -1018,6 +1023,8 @@ async function refreshAll() {
 }
 
 function wireEvents() {
+  el("pair-target").addEventListener("change", selectPairTarget);
+  el("pair-device-form").addEventListener("submit", submitPairing);
   document.querySelectorAll("[data-tab]").forEach(btn => {
     btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
   });

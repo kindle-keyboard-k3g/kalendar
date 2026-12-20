@@ -7,7 +7,13 @@
  */
 #pragma once
 #include "k4/Cache.hpp"
+#include "k4/Pairing.hpp"
 namespace k4 {
+/** Validated origin shared by pairing and authenticated synchronization. */
+std::string serverEndpoint();
+PairingCode requestPairing();
+PairingPoll pollPairing(const PairingCode& grant);
+
 class Transport {
 public:
     /** Configure endpoint and credential from external environment. */

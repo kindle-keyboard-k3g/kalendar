@@ -9,9 +9,12 @@
 #include "k4/KindleProfile.hpp"
 #include "k4/Sha256.hpp"
 #include "k4/Updater.hpp"
+#include "RuntimeEnv.hpp"
 #include "UpdateManager.hpp"
 #ifdef K4_NETWORK
 #include "Transport.hpp"
+#include "CredentialFile.hpp"
+#include "PairingFlow.hpp"
 #include "EventJournal.hpp"
 #include "UpdateTransport.hpp"
 #endif
@@ -535,6 +538,25 @@ std::unique_ptr<k4::Bundle> initialBundle(const k4::Cache& cache) {
         return std::unique_ptr<k4::Bundle>(new k4::Bundle(bundle));
     }
 }
+std::string configuredCache(const std::string& base, bool interactive) {
+    const char* file = std::getenv("K4_PAIRING_FILE");
+    if (!file || !*file || envEnabled("K4_E2E")) return base;
+    const auto suffix = k4::loadCredential(file, k4::serverEndpoint());
+    if (!suffix.empty()) return base + suffix;
+    if (!interactive) throw std::runtime_error("device not yet paired");
+    const bool headless = envEnabled("K4_HEADLESS");
+    Display display(headless);
+    Input input;
+    PowerGuard guard(headless);
+    const auto result = k4::pairDevice(file, [&](const k4::Frame& frame) { display.present(frame); },
+        [&](unsigned seconds) {
+            const auto until = Clock::now() + std::chrono::seconds(seconds);
+            while (!stopping && Clock::now() < until) if (input.wait(200) == Key::Exit) return false;
+            return !stopping;
+        });
+    return result.empty() ? "" : base + result;
+}
+
 int syncOnly(const k4::Cache& cache) {
     std::string tag;
     try { tag = cache.load().entityTag(); } catch (const k4::InvalidBundle&) {}
@@ -579,7 +601,7 @@ int run(int count, char** arguments) {
     }
     if (count == 3 && std::strcmp(arguments[1], "--sync") == 0) {
 #ifdef K4_NETWORK
-        return syncOnly(k4::Cache(arguments[2]));
+        return syncOnly(k4::Cache(configuredCache(arguments[2], false)));
 #else
         throw std::runtime_error("network disabled in this build");
 #endif
@@ -589,7 +611,14 @@ int run(int count, char** arguments) {
         return 2;
     }
 
+    std::signal(SIGTERM, stop);
+    std::signal(SIGINT, stop);
+#ifdef K4_NETWORK
+    const auto cachePath = configuredCache(arguments[1], true);
+    if (cachePath.empty()) return 0;
+#else
     const std::string cachePath = arguments[1];
+#endif
     const std::string statePath = selfPath + ".state";
     auto bootState = k4::loadUpdateState(statePath);
     bool pendingBootCommit = (bootState.status == k4::UpdateStatus::Pending);
@@ -608,8 +637,6 @@ int run(int count, char** arguments) {
         k4::UpdateManager::cleanupStaleArtifacts(selfPath);
     }
 
-    std::signal(SIGTERM, stop);
-    std::signal(SIGINT, stop);
     k4::Cache cache(cachePath);
 #ifdef K4_NETWORK
     auto cached = initialBundle(cache);
@@ -675,7 +702,7 @@ int run(int count, char** arguments) {
         const auto appliedRecord = applied.substr(applied.find("[{") + 1, applied.rfind("}]") - applied.find("[{"));
         try { journal.enqueue(appliedRecord); }
         catch (const std::exception& error) { std::cerr << error.what() << '\n'; }
-        auto syncAt = Clock::now() + std::chrono::seconds(bundle.nextSyncSeconds());
+        auto syncAt = Clock::now() + std::chrono::seconds(std::getenv("K4_PAIRING_FILE") ? 0 : bundle.nextSyncSeconds());
         auto updateAt = updateOnStartupEnabled()
             ? Clock::now()
             : Clock::now() + std::chrono::seconds(configuredUpdateIntervalSeconds());
@@ -870,6 +897,17 @@ int run(int count, char** arguments) {
 }
 }
 int main(int count, char** arguments) {
-    try { return run(count, arguments); }
+    try {
+        const bool e2e = envEnabled("K4_E2E");
+        if (!e2e) {
+            k4::loadEnvFile("/mnt/us/k4/env.sh");
+            k4::ensureRuntimeDirs("/mnt/us/k4");
+            k4::unlockInputDevices();
+        }
+        const char* stopFramework = std::getenv("K4_STOP_FRAMEWORK");
+        const bool manageFramework = !e2e && (!stopFramework || std::string(stopFramework) != "0");
+        k4::FrameworkGuard frameworkGuard(manageFramework);
+        return run(count, arguments);
+    }
     catch (const std::exception& error) { std::cerr << error.what() << '\n'; return 1; }
 }

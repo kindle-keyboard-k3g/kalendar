@@ -11,12 +11,14 @@ import type { PrismaClient } from "../generated/client.ts";
 import { OperationError } from "../repository.ts";
 import { syncGoogleCalendar } from "./google-calendar.ts";
 import { syncGooglePhotos } from "./google-picker.ts";
+import { syncGoogleTasks } from "./google-tasks.ts";
 
-export type GoogleProviderKind = "google_calendar" | "google_photos";
+export type GoogleProviderKind = "google_calendar" | "google_photos" | "google_tasks";
 export type GoogleSyncContext = { auth: Auth; userId: string };
 const SCOPES = {
   google_calendar: "https://www.googleapis.com/auth/calendar.events.readonly",
-  google_photos: "https://www.googleapis.com/auth/photospicker.mediaitems.readonly"
+  google_photos: "https://www.googleapis.com/auth/photospicker.mediaitems.readonly",
+  google_tasks: "https://www.googleapis.com/auth/tasks.readonly"
 };
 
 export function isGoogleOAuthConfigured(config: Config): boolean {
@@ -26,7 +28,11 @@ export function isGoogleOAuthConfigured(config: Config): boolean {
 /** Return Google integration readiness and clear PT-BR instructions when OAuth env vars are absent. */
 export function getGoogleProviderStatus(config: Config, kind: GoogleProviderKind) {
   const configured = isGoogleOAuthConfigured(config);
-  const label = kind === "google_calendar" ? "Google Agenda" : "Google Fotos Picker";
+  const label = kind === "google_calendar"
+    ? "Google Agenda"
+    : kind === "google_tasks"
+      ? "Google Tarefas"
+      : "Google Fotos Picker";
   return {
     provider: kind,
     configured,
@@ -47,9 +53,9 @@ export async function syncGoogleProvider(database: PrismaClient, config: Config,
   const member = await database.member.findUnique({ where: { familyId_userId: { familyId, userId: context.userId } } });
   if (member?.role !== "admin") throw new OperationError(403, "Acesso ao provedor exige administrador da família");
   const token = await accessToken(database, kind, context);
-  return kind === "google_calendar"
-    ? syncGoogleCalendar(database, familyId, payload, token)
-    : syncGooglePhotos(database, familyId, payload, token, context.userId);
+  if (kind === "google_calendar") return syncGoogleCalendar(database, familyId, payload, token);
+  if (kind === "google_tasks") return syncGoogleTasks(database, familyId, payload, token);
+  return syncGooglePhotos(database, familyId, payload, token, context.userId);
 }
 
 async function accessToken(database: PrismaClient, kind: GoogleProviderKind, context: GoogleSyncContext) {

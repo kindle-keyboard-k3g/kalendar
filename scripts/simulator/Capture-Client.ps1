@@ -16,7 +16,7 @@ docker.exe context inspect mc106475 | Out-Null
 if ($LASTEXITCODE) { throw 'Context inspection failed' }
 try {
     $command=@'
-mkdir /captures && /release/k4-simulator /demo.bundle /captures && python3 -c "from PIL import Image; from pathlib import Path; p=Path('/captures'); [Image.open(f).save(f.with_suffix('.png')) for f in p.glob('*.pgm')]"
+mkdir /captures && /release/k4-simulator --pairing /captures/pairing.pgm && /release/k4-simulator /demo.bundle /captures && python3 -c "from PIL import Image; from pathlib import Path; p=Path('/captures'); [Image.open(f).save(f.with_suffix('.png')) for f in p.glob('*.pgm')]"
 '@
     docker.exe --context mc106475 create --name $container --network none --entrypoint /bin/sh k4-client-host:local -c $command
     if ($LASTEXITCODE) { throw 'Container creation failed' }

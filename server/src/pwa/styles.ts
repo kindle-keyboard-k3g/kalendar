@@ -503,6 +503,17 @@ textarea:disabled {
   color: var(--ink);
 }
 
+#pair-code {
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+#pair-status:not(:empty), #pair-renewal { margin-top: .75rem; }
+#manual-provision { margin-top: 1.25rem; }
+#manual-provision summary { color: var(--accent); cursor: pointer; padding-block: .5rem; }
+#providers-list .item-row-actions { flex-wrap: wrap; }
+
 .auth-actions {
   display: flex;
   flex-wrap: wrap;

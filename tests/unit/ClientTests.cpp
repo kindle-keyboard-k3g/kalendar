@@ -11,8 +11,11 @@
 #include "k4/KindleProfile.hpp"
 #include "k4/Sha256.hpp"
 #include "k4/Updater.hpp"
+#include "k4/Pairing.hpp"
 #ifdef K4_HAS_UPDATE_MANAGER
 #include "UpdateManager.hpp"
+#include "CredentialFile.hpp"
+#include <sys/stat.h>
 #include <unistd.h>
 #endif
 #include <iostream>
@@ -56,6 +59,57 @@ k4::Bytes fixture() {
     writeLittle(bytes, offset + 24, 0, 4);
     writeLittle(bytes, 28, k4::checksum(bytes, 32), 4);
     return bytes;
+}
+#ifdef K4_HAS_UPDATE_MANAGER
+void testCredentialStorage() {
+    char directory[] = "/tmp/k4-credential-XXXXXX";
+    require(mkdtemp(directory) != nullptr, "private test directory");
+    const std::string file = std::string(directory) + "/device";
+    const std::string endpoint = "https://household.example";
+    const std::string id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const auto response = k4::parsePairingPoll("{\"access_token\":\"" + std::string(43, 'a') +
+            "\",\"token_type\":\"Bearer\",\"device_id\":\"" + id + "\"}", 200);
+    require(k4::loadCredential(file, endpoint).empty(), "no prior pairing");
+    require(k4::saveCredential(file, endpoint, response) == "." + id, "device-specific cache");
+    struct stat info{};
+    require(stat(file.c_str(), &info) == 0 && (info.st_mode & 0777) == 0600, "owner only");
+    unsetenv("K4_DEVICE_TOKEN");
+    require(k4::loadCredential(file, endpoint) == "." + id, "credential survives relaunch");
+    require(std::getenv("K4_DEVICE_TOKEN") == response.token, "credential active");
+    bool rejected = false;
+    try { k4::loadCredential(file, "https://other.example"); }
+    catch (const std::runtime_error&) { rejected = true; }
+    require(rejected, "untrusted origin rejected");
+    unsetenv("K4_DEVICE_TOKEN");
+    std::remove(file.c_str());
+    rmdir(directory);
+}
+#endif
+void testPairing() {
+    const std::string endpoint = "https://household.example";
+    const std::string secret(40, 'a');
+    const auto json = "{\"user_code\":\"ABCD2345\",\"device_code\":\"" + secret +
+        "\",\"verification_uri\":\"" + endpoint + "/pair\",\"interval\":5,\"expires_in\":600}";
+    auto grant = k4::parsePairingCode(json, endpoint);
+    require(grant.code == "ABCD-2345" && grant.expires == 600 && grant.interval == 5, "pairing display code");
+    require(grant.request().find(secret) != std::string::npos, "device grant secret only in POST body");
+    const auto pending = k4::parsePairingPoll("{\"error\":\"authorization_pending\"}", 400);
+    require(pending.state == k4::PairingState::Pending, "approval pending");
+    const auto slow = k4::parsePairingPoll("{\"error\":\"slow_down\"}", 400);
+    require(slow.state == k4::PairingState::SlowDown, "honor slower polling");
+    require(k4::parsePairingPoll("{\"error\":\"access_denied\"}", 400).state == k4::PairingState::Denied, "denial");
+    require(k4::parsePairingPoll("{\"error\":\"expired_token\"}", 400).state == k4::PairingState::Expired, "expiry");
+    const auto frame = k4::Frame::pairing("household.example/pair", grant.code);
+    require(!frame.difference(k4::Frame()).empty(), "visible pairing frame");
+    require(!frame.difference(k4::Frame::pairing("household.example/pair", "ABCD-2346")).empty(), "code visible");
+    bool rejected = false;
+    try { k4::parsePairingCode(json, "https://other.example"); }
+    catch (const std::runtime_error&) { rejected = true; }
+    require(rejected, "do not display an external verification URL");
+    rejected = false;
+    try { k4::parsePairingPoll("{\"access_token\":\"broken\",\"token_type\":\"Bearer\"}", 200); }
+    catch (const std::runtime_error&) { rejected = true; }
+    require(rejected, "invalid credential rejected");
 }
 void testBundle() {
     const auto bytes = fixture();
@@ -629,6 +683,7 @@ void testUpdateManagerMocked() {
 
 int main() {
     try {
+        testPairing();
         testBundle();
         testCache();
         testKindleProfile();
@@ -642,6 +697,7 @@ int main() {
         testUpdateStateAndMenuController();
 #ifdef K4_HAS_UPDATE_MANAGER
         testUpdateManagerMocked();
+        testCredentialStorage();
 #endif
         std::cout << "Client tests passed\n";
         return 0;

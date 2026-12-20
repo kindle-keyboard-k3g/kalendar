@@ -6,6 +6,8 @@
  * @version 0.1.0
  */
 
+import { PAIRING_FORM } from "./pairing.ts";
+
 function icon(paths: string, cls = "icon"): string {
   return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
 }
@@ -442,8 +444,12 @@ export const PWA_SHELL_HTML = `<!doctype html>
           <div class="two-col">
             <article class="panel" aria-label="Provisionar novo Kindle">
               <div class="panel-header">
-                <h2>Adicionar aparelho Kindle</h2>
+                <h2>Vincular um Kindle</h2>
               </div>
+              ${PAIRING_FORM}
+              <p class="muted hidden" id="pair-readonly">Um administrador da família pode vincular um aparelho.</p>
+              <details id="manual-provision">
+                <summary>Configuração manual com credencial</summary>
               <form id="new-device-form" class="field">
                 <label for="new-device-name">Nome do aparelho</label>
                 <input id="new-device-name" type="text" maxlength="80" placeholder="Ex.: Kindle da Geladeira" required>
@@ -451,6 +457,7 @@ export const PWA_SHELL_HTML = `<!doctype html>
                   <button type="submit" id="new-device-btn" class="btn btn-primary">${ICONS.plus} Gerar credencial do aparelho</button>
                 </div>
               </form>
+              </details>
             </article>
 
             <article class="panel" aria-label="Membros da família">
@@ -470,7 +477,7 @@ export const PWA_SHELL_HTML = `<!doctype html>
             </div>
             <div id="devices-empty" class="empty-state hidden">
               <p><strong>Nenhum Kindle ativo na família.</strong></p>
-              <p class="muted">Use o formulário acima para gerar a credencial Bearer do aparelho.</p>
+              <p class="muted">Abra o k4 no Kindle e informe o código acima.</p>
             </div>
             <div id="devices-table-wrap" class="table-scroll">
               <table>

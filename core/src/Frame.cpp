@@ -105,6 +105,7 @@ const Glyph GLYPHS[] = {
     {'z', {0x00,0x00,0x1f,0x02,0x04,0x08,0x1f}},
     {0x00B7, {0x00,0x00,0x00,0x0c,0x0c,0x00,0x00}}, // ·
     {0x00E1, {0x02,0x04,0x0e,0x01,0x0f,0x11,0x0f}}, // á
+    {0x00E0, {0x08,0x04,0x0e,0x01,0x0f,0x11,0x0f}}, // à
     {0x00E3, {0x0d,0x16,0x00,0x0e,0x0f,0x11,0x0f}}, // ã
     {0x00E7, {0x00,0x00,0x0e,0x10,0x10,0x0e,0x04}}, // ç
     {0x00E9, {0x02,0x04,0x0e,0x11,0x1f,0x10,0x0e}}, // é
@@ -228,6 +229,26 @@ void Damage::visitRows(const Frame& frame, void* context,
         writer(context, bounds.left, row, frame.pixels.data() + row * SCREEN_WIDTH + bounds.left, bounds.right - bounds.left + 1);
 }
 Frame::Frame() : pixels(SCREEN_WIDTH * SCREEN_HEIGHT, 255) {}
+Frame Frame::pairing(const std::string& location, const std::string& code) {
+    Frame frame;
+    auto centered = [&](int top, int scale, const std::string& text, std::uint8_t ink) {
+        const auto glyphs = decodeUtf8(text);
+        const int width = (static_cast<int>(glyphs.size()) * 6 - 1) * scale;
+        drawCodepoints(frame.pixels, (SCREEN_WIDTH - width) / 2, top, glyphs, scale, ink);
+    };
+    centered(74, 4, "k4  /  PAINEL FAMILIAR", 68);
+    centered(172, 5, "Vincular Kindle", 0);
+    if (!code.empty()) {
+        centered(263, 3, "No celular ou computador abra", 51);
+        centered(313, location.size() > 30 ? 2 : 3, location, 0);
+        drawFrostedPill(frame.pixels, 32, 396, 536, 145, 28);
+        centered(437, 9, code, 0);
+        centered(584, 3, "Confirme o código no painel.", 0);
+        centered(631, 3, "Válido por 10 minutos.", 51);
+    } else centered(384, 3, location, 0);
+    centered(730, 3, "Home  ·  Voltar à biblioteca", 68);
+    return frame;
+}
 Frame::Frame(Bytes source) : pixels(std::move(source)) {
     if (pixels.size() != SCREEN_WIDTH * SCREEN_HEIGHT) throw std::invalid_argument("invalid frame length");
 }

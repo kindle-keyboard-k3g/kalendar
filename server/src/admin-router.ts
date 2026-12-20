@@ -12,9 +12,11 @@ import { z } from "zod";
 import type { PrismaClient } from "./generated/client.ts";
 import type { Config } from "./config.ts";
 import type { Auth } from "./auth.ts";
+import { reviewLimit, reviewPairing } from "./pairing-router.ts";
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./bundle.ts";
 import { cardAnchor, contentInput, resolveCardGeometry, resolveDetailGeometry } from "./content.ts";
 import { renderCardPreview } from "./render.ts";
+import { setLivePreview } from "./live-preview.ts";
 import {
   authorizeDevice,
   authorizeFamily,
@@ -125,6 +127,13 @@ export function adminRouter(database: PrismaClient, config: Config, auth: Auth):
     response.json(await getSessionMe(database, userId));
   });
 
+  router.post("/pairing", requireAuth, reviewLimit, smallJson, async (request, response) => {
+    if (request.get("origin") !== new URL(config.PUBLIC_BASE_URL).origin) {
+      throw new OperationError(403, "Abra o painel da família para confirmar o código.");
+    }
+    response.json(await reviewPairing(database, auth, authenticatedUserId(request), request));
+  });
+
   router.get("/devices", requireAuth, async (request, response) => {
     const userId = authenticatedUserId(request);
     response.json(await listDevices(database, { userId, scopes: new Set() }));
@@ -154,6 +163,15 @@ export function adminRouter(database: PrismaClient, config: Config, auth: Auth):
     const userId = authenticatedUserId(request);
     const deviceId = z.uuid().parse(request.params.deviceId);
     response.json(await getDeviceState(database, { userId, scopes: new Set() }, deviceId));
+  });
+
+  router.post("/devices/:deviceId/live-preview", requireAuth, smallJson, async (request, response) => {
+    const userId = authenticatedUserId(request);
+    const deviceId = z.uuid().parse(request.params.deviceId);
+    const input = z.object({ active: z.boolean() }).parse(request.body);
+    await getDeviceState(database, { userId, scopes: new Set() }, deviceId);
+    const lease = setLivePreview(deviceId, input.active);
+    response.json({ deviceId, ...lease });
   });
 
   router.patch("/devices/:deviceId/settings", requireAuth, smallJson, async (request, response) => {

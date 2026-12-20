@@ -67,8 +67,8 @@ test("CardAnchor placement and bounded detail sheet geometry", async () => {
   assert.ok(br.left + br.width <= SCREEN_WIDTH && br.top + br.height <= SCREEN_HEIGHT);
 
   const weekend = resolveCardGeometry("weekend", "top-left", "top-left");
-  assert.equal(weekend.width, 208);
-  assert.equal(weekend.height, 384);
+  assert.equal(weekend.width, 374);
+  assert.equal(weekend.height, 374);
 
   const detail = resolveDetailGeometry(Array.from({ length: 12 }, (_, idx) => `Item ${idx + 1}`), "bottom-right", "top-left");
   assert.ok(detail.width <= DETAIL_MAX_WIDTH);

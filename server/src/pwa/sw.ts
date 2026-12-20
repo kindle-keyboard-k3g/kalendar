@@ -6,7 +6,7 @@
  * @version 0.1.0
  */
 
-export const SERVICE_WORKER_JS = `const SHELL_CACHE = "k4-shell-v2";
+export const SERVICE_WORKER_JS = `const SHELL_CACHE = "k4-shell-v3";
 const SHELL_URLS = [
   "/",
   "/manifest.webmanifest",

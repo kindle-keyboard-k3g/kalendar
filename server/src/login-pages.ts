@@ -13,6 +13,16 @@ const ICON_EYE_OFF = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><
 const ICON_ALERT = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>`;
 const ICON_CHECK = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`;
 
+const GOOGLE_BUTTON = `
+      <div class="auth-actions">
+        <button id="google-login" type="button" class="btn btn-secondary">Entrar com Google</button>
+      </div>
+      <label class="checkbox-row" style="margin-top: 0.75rem;">
+        <input type="checkbox" id="google-providers">
+        Conectar também Agenda e Fotos ao painel
+      </label>
+      <p class="meta">Leitura dos eventos e apenas das imagens que você selecionar. Use o mesmo e-mail da família.</p>`;
+
 export const loginPage = `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -41,6 +51,7 @@ export const loginPage = `<!doctype html>
         </div>
       </div>
 
+      <!-- google-login -->
       <form id="login-form" novalidate style="margin-top: 1.25rem;">
         <div class="field">
           <label for="email">E-mail</label>
@@ -94,6 +105,35 @@ export const loginPage = `<!doctype html>
         toggleBtn.innerHTML = showing ? eyeSvg : eyeOffSvg;
       });
 
+      function destination() {
+        const params = new URLSearchParams(location.search);
+        if (params.has('client_id')) return '/api/auth/oauth2/authorize' + location.search;
+        return params.has('pair') ? '/#devices' : '/';
+      }
+
+      const google = document.getElementById('google-login');
+      if (google) google.addEventListener('click', async function () {
+        const scopes = document.getElementById('google-providers').checked
+          ? ['https://www.googleapis.com/auth/calendar.events.readonly',
+             'https://www.googleapis.com/auth/photospicker.mediaitems.readonly'] : [];
+        google.disabled = true;
+        try {
+          const response = await fetch('/api/auth/sign-in/social', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ provider: 'google', callbackURL: destination(), scopes,
+              disableRedirect: true, errorCallbackURL: '/login?error=google' })
+          });
+          const result = await response.json();
+          if (!response.ok || !result.url) throw new Error('OAuth');
+          location.assign(result.url);
+        } catch {
+          showError('Não foi possível abrir o Google. Verifique a conexão e tente novamente.');
+          google.disabled = false;
+        }
+      });
+      if (new URLSearchParams(location.search).has('error')) {
+        showError('Confira se usou a conta Google já cadastrada na família e tente novamente.');
+      }
       form.addEventListener('submit', async function (event) {
         event.preventDefault();
         clearError();
@@ -116,11 +156,7 @@ export const loginPage = `<!doctype html>
         submitBtn.textContent = 'Entrando...';
 
         try {
-          const query = location.search.slice(1);
-          const params = new URLSearchParams(location.search);
-          const callbackURL = params.has('client_id')
-            ? '/api/auth/oauth2/authorize?' + query
-            : '/';
+          const callbackURL = destination();
 
           const response = await fetch('/api/auth/sign-in/email', {
             method: 'POST',
@@ -152,6 +188,10 @@ export const loginPage = `<!doctype html>
   </script>
 </body>
 </html>`;
+
+export function renderLoginPage(googleEnabled: boolean) {
+  return loginPage.replace("<!-- google-login -->", googleEnabled ? GOOGLE_BUTTON : "");
+}
 
 export const consentPage = `<!doctype html>
 <html lang="pt-BR">

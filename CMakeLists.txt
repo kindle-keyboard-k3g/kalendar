@@ -29,6 +29,7 @@ set(K4_ARCH "${K4_ARCH}" CACHE STRING "Target release architecture identifier")
 add_library(k4core
   core/src/Bundle.cpp
   core/src/Frame.cpp
+  core/src/Pairing.cpp
   core/src/Cache.cpp
   core/src/Sha256.cpp
   core/src/Updater.cpp
@@ -51,7 +52,7 @@ enable_testing()
 add_executable(k4-tests tests/unit/ClientTests.cpp)
 target_link_libraries(k4-tests PRIVATE k4core)
 if(UNIX)
-  target_sources(k4-tests PRIVATE platform/kindle/UpdateManager.cpp)
+  target_sources(k4-tests PRIVATE platform/kindle/UpdateManager.cpp platform/kindle/CredentialFile.cpp)
   target_include_directories(k4-tests PRIVATE platform/kindle)
   target_compile_definitions(k4-tests PRIVATE K4_HAS_UPDATE_MANAGER)
 endif()
@@ -63,12 +64,13 @@ endif()
 add_test(NAME client-unit COMMAND k4-tests)
 
 if(K4_DEVICE)
-  add_executable(k4-kindler platform/kindle/Kindle.cpp platform/kindle/UpdateManager.cpp)
+  add_executable(k4-kindler platform/kindle/Kindle.cpp platform/kindle/UpdateManager.cpp platform/kindle/RuntimeEnv.cpp)
   target_link_libraries(k4-kindler PRIVATE k4core)
   target_compile_options(k4-kindler PRIVATE -Wall -Wextra -Wpedantic)
   if(K4_NETWORK)
     find_package(CURL REQUIRED)
-    target_sources(k4-kindler PRIVATE platform/kindle/Transport.cpp platform/kindle/UpdateTransport.cpp)
+    target_sources(k4-kindler PRIVATE platform/kindle/Transport.cpp platform/kindle/UpdateTransport.cpp
+      platform/kindle/CredentialFile.cpp platform/kindle/PairingFlow.cpp)
     target_compile_definitions(k4-kindler PRIVATE K4_NETWORK)
     target_link_libraries(k4-kindler PRIVATE CURL::libcurl ${K4_CURL_LIBRARIES})
   endif()

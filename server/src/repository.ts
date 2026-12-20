@@ -68,8 +68,16 @@ export async function authenticateDevice(database: PrismaClient, token: string) 
   return device;
 }
 
-export async function provisionDevice(database: PrismaClient, familyId: string, name: string) {
+export async function provisionDevice(database: Prisma.TransactionClient, familyId: string, name: string, targetId?: string) {
   const token = randomBytes(32).toString("base64url");
+  if (targetId) {
+    const rotated = await database.device.updateMany({
+      where: { id: targetId, familyId, revoked: false },
+      data: { credentialHash: digest(token), appliedRevision: 0, lastSeen: null }
+    });
+    if (!rotated.count) throw new OperationError(404, "Aparelho indisponível");
+    return { deviceId: targetId, token };
+  }
   const device = await database.device.create({ data: { name: name.trim(), familyId, credentialHash: digest(token) } });
   return { deviceId: device.id, token };
 }

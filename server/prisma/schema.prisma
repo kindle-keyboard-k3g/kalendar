@@ -56,6 +56,24 @@ model Member {
   @@id([familyId, userId])
 }
 
+model DeviceCode {
+  id              String   @id
+  deviceCode      String   @unique
+  userCode        String   @unique
+  userId          String?
+  expiresAt       DateTime
+  status          String
+  lastPolledAt    DateTime?
+  pollingInterval Int?
+  clientId        String?
+  scope           String?
+  familyId        String?
+  deviceName      String?
+  targetId        String?
+
+  @@index([expiresAt])
+}
+
 model Device {
   id              String          @id @default(uuid())
   name            String
@@ -74,6 +92,9 @@ model Device {
   signal          String          @default("normal")
   battery         Int             @default(100)
   wakeCount       Int             @default(0)
+  gridCols        Int             @default(3)
+  gridRows        Int             @default(6)
+  gridGap         Int             @default(10)
   lastSeen        DateTime?
   widgets         ContentWidget[]
   events          DeviceEvent[]
@@ -93,6 +114,10 @@ model ContentWidget {
   validUntil Int     @default(0)
   anchor     String  @default("auto")
   source     String  @default("")
+  colSpan    Int?
+  rowSpan    Int?
+  col        Int?
+  row        Int?
 
   @@index([deviceId, page])
 }

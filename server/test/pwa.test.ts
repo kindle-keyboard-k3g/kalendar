@@ -87,6 +87,10 @@ test("PWA routes, auth pages, self-hosted assets, and path traversal protections
       assert.equal(loginResp.status, 200);
       assert.match(loginResp.headers.get("content-type") ?? "", /text\/html/);
       const loginHtml = await loginResp.text();
+      assert.ok(!loginHtml.includes('id="google-login"'));
+      const paired = await fetch(origin + "/pair", { redirect: "manual" });
+      assert.equal(paired.headers.get("location"), "/#devices");
+      assert.ok(PWA_SHELL_HTML.includes('id="pair-device-form"'));
       assert.match(loginHtml, /href="\/assets\/styles\.css"/);
       assert.match(loginHtml, /for="email"/);
       assert.match(loginHtml, /for="password"/);

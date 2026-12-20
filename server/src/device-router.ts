@@ -10,6 +10,7 @@ import type {Request} from "express";
 import type {PrismaClient} from "./generated/client.ts";
 import {authenticateDevice,OperationError} from "./repository.ts";
 import {eventBatchSchema,recordEvents} from "./device-events.ts";
+import {livePreviewHeaders} from "./live-preview.ts";
 import {
   archSchema,
   DEFAULT_UPDATE_ARCH,
@@ -49,7 +50,7 @@ export function deviceRouter(database:PrismaClient) {
     const device=await authenticateDevice(database,token(request.get("authorization")));
     if (!device.bundle) throw new OperationError(503,"Bundle unavailable");
     const etag=`"${device.revision}"`;
-    response.set({"ETag":etag,"Cache-Control":"private, no-cache"});
+    response.set({"ETag":etag,"Cache-Control":"private, no-cache",...livePreviewHeaders(device.id)});
     if (request.get("if-none-match")===etag) return response.status(304).end();
     return response.type("application/octet-stream").send(Buffer.from(device.bundle));
   });
