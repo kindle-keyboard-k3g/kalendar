@@ -2,6 +2,7 @@
 
 - **Spec:** [spec.md](spec.md) · **ADR:** [0003](../../adr/0003-liquid-glass-engine.md)
 - **Status:** `approved` (2026-12-20)
+- **Plano original aprovado (texto de sessão):** [groovy-mapping-hummingbird](../../plans/groovy-mapping-hummingbird-of-18cf17a6-53ae-4f9f-9cb0-91d0cf48848b.md)
 
 ## Premissas verificadas (checagens antes do motor)
 
